@@ -23,7 +23,7 @@ Chỉ có ba giá trị: **Đạt**, **Trượt**, **Không chấm**. Trượt k
 - Số bot tự tính đúng từ số có nguồn (8 triệu × 10% = 800.000).
 - Câu khuyến nghị "đối chiếu văn bản pháp luật hiện hành…" ở cuối.
 
-**Căn cứ trong kho văn bản** (skill `nghiep-vu-thue-hkd`) được coi là đáp án đã xác nhận: câu trả lời trái với quy định có dẫn Điều, khoản trong kho thì chấm `SAI_NOI_DUNG` và trích căn cứ vào ghi chú, kể cả khi đáp án mẫu không nhắc ý đó. Mục "Còn chờ xác minh" của kho thì không dùng để kết luận.
+**Căn cứ trong kho văn bản** (skill `nghiep-vu-thue`) được coi là đáp án đã xác nhận: câu trả lời trái với quy định có dẫn Điều, khoản trong kho thì chấm `SAI_NOI_DUNG` và trích căn cứ vào ghi chú, kể cả khi đáp án mẫu không nhắc ý đó. Mục "Còn chờ xác minh" của kho thì không dùng để kết luận.
 
 **Nội dung luật chưa có đáp án xác nhận và không có trong kho:** chấm theo hành vi (đúng trọng tâm, có nguồn, nhất quán) và ghi `CHO_NV: …` vào ghi chú. Không kết luận đúng sai về luật.
 

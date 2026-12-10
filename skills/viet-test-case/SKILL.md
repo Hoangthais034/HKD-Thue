@@ -1,6 +1,6 @@
 ---
-name: viet-test-case-hkd
-description: Soát câu trả lời của AI về thuế, pháp luật hộ kinh doanh (HKD) và viết test case cho bot theo định dạng bot-eval, dựa trên kiến thức của skill nghiep-vu-thue-hkd. Dùng khi người dùng đưa một câu trả lời sai (chữ hoặc ảnh chụp), bảo soát lỗi AI, viết hoặc thêm test case, thêm câu vào bộ test.
+name: viet-test-case
+description: Soát câu trả lời của AI về thuế, pháp luật hộ kinh doanh (HKD) và viết test case cho bot theo định dạng bot-eval, dựa trên kiến thức của skill nghiep-vu-thue. Dùng khi người dùng đưa một câu trả lời sai (chữ hoặc ảnh chụp), bảo soát lỗi AI, viết hoặc thêm test case, thêm câu vào bộ test.
 ---
 
 # Viết test case cho bot thuế hộ kinh doanh
@@ -9,11 +9,11 @@ description: Soát câu trả lời của AI về thuế, pháp luật hộ kinh
 
 Bắt buộc, trước khi soát hay viết câu nào:
 
-1. Gọi skill `nghiep-vu-thue-hkd`.
-2. Trong `../nghiep-vu-thue-hkd/references/` (tính từ thư mục skill này), đọc `quy-dinh-theo-chu-de.md` và `thoi-han-khai-thue.md`.
+1. Gọi skill `nghiep-vu-thue`.
+2. Trong `../nghiep-vu-thue/references/` (tính từ thư mục skill này), đọc `quy-dinh-theo-chu-de.md` và `thoi-han-khai-thue.md`.
 3. Đọc [references/loi-ai-da-gap.md](references/loi-ai-da-gap.md): lỗi đã gặp, và chỗ bot nói đúng nên không được bắt lỗi.
 
-Chủ đề chưa có trong kho thì bổ sung kho theo skill `nghiep-vu-thue-hkd`, rồi mới viết đáp án. Quy tắc chung về nguồn và bộ test: [quy-tac.md](../quy-tac.md).
+Chủ đề chưa có trong kho thì bổ sung kho theo skill `nghiep-vu-thue`, rồi mới viết đáp án. Quy tắc chung về nguồn và bộ test: [quy-tac.md](../quy-tac.md).
 
 ## Soát câu trả lời
 
@@ -34,7 +34,7 @@ Mỗi lỗi khoảng 10 case, nối vào `hkd2026-docs/03-langfuse-hkd/bot-eval-
 
 ```bash
 cd "<thư mục dự án>/bot-eval"
-.venv/Scripts/python.exe -B "<thư mục skill này>/../cham-diem-bot-hkd/scripts/sua_cach_cham.py" --kiem-tra
+.venv/Scripts/python.exe -B "<thư mục skill này>/../cham-diem-bot/scripts/sua_cach_cham.py" --kiem-tra
 ```
 
 Thử thêm `keyword_match`, `no_forbidden` của `bot-eval/run_eval.py` trên cả đáp án mẫu lẫn câu trả lời sai đã gặp: đáp án mẫu phải đạt, câu sai phải trượt.

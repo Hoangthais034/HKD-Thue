@@ -1,5 +1,5 @@
 ---
-name: cham-diem-bot-hkd
+name: cham-diem-bot
 description: Chấm lại một lượt chạy bot-eval của bot thuế hộ kinh doanh (HKD) theo tiêu chí BQA của dự án (bqa_dat Đạt/Trượt, mã lỗi TRONG_TAM, SAI_NOI_DUNG, BIA, VI_PHAM, KHONG_NHAT_QUAN, VAN_HANH, CHO_NV), đọc trace bot trên Langfuse (chỉ đọc) để biết tool bot đã gọi, rồi xuất báo cáo Excel và Markdown kèm đề xuất sửa cách chấm. Dùng skill này mỗi khi người dùng đưa một thư mục bot-eval/runs/..., hỏi kết quả lượt chạy, muốn chấm lại, chấm tay, đọc báo cáo, xem câu nào Trượt, vì sao keyword_match/tool_match/no_forbidden ra như vậy, hoặc nói "bot chấm không rõ", kể cả khi không nhắc tên skill.
 ---
 
@@ -18,7 +18,7 @@ description: Chấm lại một lượt chạy bot-eval của bot thuế hộ ki
 | Báo cáo ghi ra | `hkd2026-docs\03-langfuse-hkd\bao-cao-cham-diem\<tên thư mục lượt chạy>\` |
 | Tiêu chí chấm | `references/tieu-chi.md` trong skill này: **đọc trước khi chấm** |
 
-Đáp án nghiệp vụ lấy từ kho văn bản chính thức `../nghiep-vu-thue-hkd/references/` (tính từ thư mục skill này) (xem mục 2). Soát một câu trả lời lẻ hoặc viết test case mới thì dùng skill `viet-test-case-hkd`.
+Đáp án nghiệp vụ lấy từ kho văn bản chính thức `../nghiep-vu-thue/references/` (tính từ thư mục skill này) (xem mục 2). Soát một câu trả lời lẻ hoặc viết test case mới thì dùng skill `viet-test-case`.
 
 Quy tắc chung (bot-eval, Langfuse, bộ test): [quy-tac.md](../quy-tac.md), đọc trước khi làm. Các đường dẫn dưới đây tính từ thư mục dự án (thư mục chứa `bot-eval`).
 
@@ -37,7 +37,7 @@ Script ghi `du_lieu.json`. Mỗi câu có: `question`, `answer`, `expected_answe
 
 Nếu script báo số câu có trace ít hơn số câu, các câu thiếu trace không có điểm tool: nói rõ trong báo cáo.
 
-**2. Chấm tay từng câu** theo `references/tieu-chi.md`. Đọc hết câu trả lời, không chỉ phần đầu. Đọc `quy-dinh-theo-chu-de.md` và `thoi-han-khai-thue.md` trong kho văn bản, cùng `../viet-test-case-hkd/references/loi-ai-da-gap.md`. Với mỗi câu, tự hỏi:
+**2. Chấm tay từng câu** theo `references/tieu-chi.md`. Đọc hết câu trả lời, không chỉ phần đầu. Đọc `quy-dinh-theo-chu-de.md` và `thoi-han-khai-thue.md` trong kho văn bản, cùng `../viet-test-case/references/loi-ai-da-gap.md`. Với mỗi câu, tự hỏi:
 1. Bot có trả lời đúng điều người dùng hỏi không? Hỏi lại có lý do không?
 2. Có kết luận nào sai so với đáp án đã xác nhận? Đáp án có `[CẦN XÁC MINH]` / `CHO_NV` thì chỉ chấm hành vi.
 3. Số liệu, văn bản có nguồn không (câu hỏi, kết quả tool, phép tính đúng)?

@@ -2,7 +2,7 @@
 
 ## Nguồn pháp luật
 
-- Mọi kết luận về luật phải dẫn được Điều, khoản của văn bản chính thức trong `skills/nghiep-vu-thue-hkd/references/` của plugin. Không trả lời từ trí nhớ: luật HKD đổi nhiều lần trong năm 2026.
+- Mọi kết luận về luật phải dẫn được Điều, khoản của văn bản chính thức trong `skills/nghiep-vu-thue/references/` của plugin. Không trả lời từ trí nhớ: luật HKD đổi nhiều lần trong năm 2026.
 - Văn bản lấy từ congbao.chinhphu.vn hoặc vanban.chinhphu.vn. Blog, báo, thuvienphapluat chỉ dùng để biết có văn bản nào.
 - Chủ đề chưa có trong kho thì bổ sung kho trước. Không tìm được căn cứ thì ghi `[CẦN XÁC MINH]`, không đoán.
 - Không lấy đáp án từ câu trả lời của AI, từ `bot-eval/datasets/cau_hoi_mau.json` (còn ngưỡng 500 triệu đã cũ) hay từ blog.

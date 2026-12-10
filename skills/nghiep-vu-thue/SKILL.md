@@ -1,5 +1,5 @@
 ---
-name: nghiep-vu-thue-hkd
+name: nghiep-vu-thue
 description: Kho kiến thức quy định thuế và pháp luật về hộ kinh doanh (HKD) lấy từ văn bản chính thức, kèm cách trả lời người dân. Dùng khi cần biết quy định đúng về thuế, kê khai, thời hạn, đăng ký, hóa đơn, xử phạt của hộ kinh doanh, khi trả lời câu hỏi của người dân, khi skill khác cần đáp án có căn cứ, hoặc khi cần cập nhật văn bản mới.
 ---
 
