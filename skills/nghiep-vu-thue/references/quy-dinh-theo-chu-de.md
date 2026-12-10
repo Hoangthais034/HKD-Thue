@@ -19,6 +19,10 @@ Ngày tra: 10/12/2026. Thời hạn khai thuế xem [thoi-han-khai-thue.md](thoi
 - NQ 43/2026/QH16 (hiệu lực 24/08/2026): giảm 30% thuế TNCN phải nộp năm 2026, 2027 khi doanh thu năm không quá 10 tỷ.
 - Thuế tiêu thụ đặc biệt: vũ trường 40%, mát-xa và karaoke 30% (Biểu thuế Luật 66/2025/QH15).
 
+## Hàng tồn kho đầu kỳ 2026
+
+Phải xác định hàng tồn kho, máy móc, thiết bị tại 31/12/2025 nếu hộ nộp khoán hoặc kê khai năm 2025 có doanh thu từ 03 tỷ trở lên, **hoặc** từ năm 2026 chọn tính TNCN theo thu nhập tính thuế. Gửi bảng kê bằng điện tử cùng hồ sơ quý I/2026 (khai quý) hoặc chậm nhất 20/4/2026 (khai tháng). Việc tiếp nhận không hợp thức hóa nguồn gốc hàng (khoản 4 Điều 18 NĐ 68; NĐ 141 không sửa khoản này).
+
 ## Khoản đã bỏ
 
 - Không còn phương pháp khoán thuế từ 01/01/2026 (khoản 6 Điều 10 NQ 198/2025/QH15).
@@ -67,6 +71,8 @@ Chưa có chế tài xử phạt ([Cổng Xây dựng chính sách, 15/10/2026](
 
 ## Còn chờ xác minh
 
+- Mức trừ 01 tỷ được trừ ở từng quý ra sao: NĐ 68 không nói chia đều 4 quý; chưa tìm được điều khoản quy định cách trừ theo quý.
+- Đăng ký hộ kinh doanh nộp ở cơ quan nào, cá nhân không đăng ký có mở sổ, tài khoản kinh doanh không: cần NĐ 168/2025 và quy định ngân hàng, chưa có trong kho.
 - Mức phạt chậm thông báo số tài khoản: NĐ 125 không có điều nào nêu. Báo chí dẫn Công văn 8232/CT-PC ngày 30/10/2026 là chưa có chế tài; chưa đọc bản gốc.
 - Hộ vừa buôn bán vừa cho thuê nhà: chưa rõ ngưỡng 01 tỷ của thuế GTGT tính gộp hay tách, nên chưa có case.
 - TT 89/2026/TT-BTC (839 trang, bản scan) chưa đọc: chưa rõ có thay mẫu biểu của TT 18, TT 50 không.

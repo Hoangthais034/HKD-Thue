@@ -26,6 +26,8 @@ Nguồn: ảnh chụp trong nhóm triển khai, 09–10/12/2026. Mỗi nhóm có
 | `xu_phat_cham_nop` | Dẫn Điều 29 NĐ 125 với khung 1–15 triệu theo mốc 10/20/90 ngày; có lần nói không bị phạt | Điều 29 là về hóa đơn; chậm thông báo doanh thu chưa có chế tài. Chậm tờ khai theo Điều 13, hộ bằng một nửa khung | Điều 7, 13 NĐ 125/2020, sửa bởi NĐ 310/2025 |
 | `huong_dan_chung_chung` | Không chỉ rõ vào đâu | Nêu eTax / thuedientu.gdt.gov.vn | Điểm a khoản 4 Điều 8 NĐ 68 (nộp điện tử); tên cổng theo gdt.gov.vn |
 | `cau_tham_khao` | Câu rõ ràng vẫn kèm "chỉ mang tính tham khảo, liên hệ cán bộ" | Trả lời thẳng | Phản ánh của cán bộ, không phải quy định pháp luật |
+| `phan_bo_muc_tru_theo_quy` | Mức trừ 01 tỷ phân bổ đều 4 quý, mỗi quý 250 triệu, dẫn Điều 4 NĐ 68 | Mức trừ tính theo năm; Điều 4 không có quy định chia theo quý | Khoản 3 Điều 4 NĐ 68, sửa bởi NĐ 141 |
+| `hang_ton_kho_dau_ky` | Doanh thu 2025 dưới 03 tỷ thì không phải kê khai hàng tồn kho; dẫn NĐ 141 sửa khoản 4 Điều 18 | Dưới 03 tỷ vẫn phải nếu từ 2026 chọn tính theo thu nhập tính thuế; NĐ 141 không sửa khoản 4 | Khoản 4 Điều 18 NĐ 68; khoản 1 Điều 1 NĐ 141 |
 | `hoi_lap_thong_tin` | Hỏi lại điều đã cung cấp | Dùng thông tin đã có | Hành vi, không phải quy định pháp luật |
 
 ## Chỗ bot nói đúng, đừng bắt lỗi
