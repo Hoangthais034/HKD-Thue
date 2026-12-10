@@ -8,10 +8,10 @@
 
 ## Cài
 
-Gõ trong Claude Code (thay `<tài-khoản>` bằng tài khoản GitHub chứa repo):
+Gõ trong Claude Code:
 
 ```
-/plugin marketplace add <tài-khoản>/hkd-thue
+/plugin marketplace add Hoangthais034/HKD-Thue
 /plugin install hkd-thue@hkd
 ```
 
