@@ -2,9 +2,9 @@
 
 | Skill | Việc | Cần có trong thư mục đang làm việc |
 |---|---|---|
-| `nghiep-vu-thue` | Tra quy định thuế hộ kinh doanh | Không cần gì |
-| `viet-test-case` | Soát câu trả lời AI, viết test case | `bot-eval/` và `hkd2026-docs/03-langfuse-hkd/bot-eval-final/` |
-| `cham-diem-bot` | Chấm lượt chạy bot-eval | Như trên, thêm `.env` của bot-eval để đọc Langfuse |
+| `hkd:nghiep-vu-thue` | Tra quy định thuế hộ kinh doanh | Không cần gì |
+| `hkd:viet-test-case` | Soát câu trả lời AI, viết test case | `bot-eval/` và `hkd2026-docs/03-langfuse-hkd/bot-eval-final/` |
+| `hkd:cham-diem-bot` | Chấm lượt chạy bot-eval | Như trên, thêm `.env` của bot-eval để đọc Langfuse |
 
 ## Cài
 
