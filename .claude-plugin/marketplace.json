@@ -1,0 +1,11 @@
+{
+  "name": "hkd",
+  "owner": { "name": "hkd" },
+  "plugins": [
+    {
+      "name": "hkd-thue",
+      "source": "./",
+      "description": "Skill thuế hộ kinh doanh: kiến thức, viết test case, chấm điểm bot."
+    }
+  ]
+}

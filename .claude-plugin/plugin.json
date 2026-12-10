@@ -1,0 +1,5 @@
+{
+  "name": "hkd-thue",
+  "version": "0.1.0",
+  "description": "Nghiệp vụ thuế hộ kinh doanh từ văn bản chính thức, viết test case và chấm lượt chạy bot-eval."
+}
