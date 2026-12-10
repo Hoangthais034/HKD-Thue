@@ -8,10 +8,15 @@
 
 ## Cài
 
-Gõ trong Claude Code:
+Repo để Private: người cài phải được thêm làm cộng tác viên (Settings → Collaborators) và git trên máy đã đăng nhập GitHub.
+
+Gõ lần lượt từng lệnh trong Claude Code:
 
 ```
 /plugin marketplace add Hoangthais034/HKD-Thue
+```
+
+```
 /plugin install hkd-thue@hkd
 ```
 
