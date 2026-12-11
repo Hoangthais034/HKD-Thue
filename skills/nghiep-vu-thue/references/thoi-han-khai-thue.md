@@ -24,6 +24,19 @@ Mức "500 triệu đồng" trong NĐ 68 đã được [NĐ 141](index.md) sửa
 
 Điều 10 NĐ 68: thuế GTGT khai theo quý nếu doanh thu năm từ 50 tỷ đồng trở xuống, theo tháng nếu trên 50 tỷ đồng.
 
+## Gia hạn nộp thuế năm 2026 (NĐ 245/2026)
+
+Chỉ gia hạn **nộp tiền**, hạn nộp tờ khai giữ nguyên (khoản 1 Điều 3). Áp dụng cho hộ hoạt động trong ngành thuộc Phụ lục I (ví dụ: sản xuất thực phẩm, may mặc, xây dựng, vận tải, **lưu trú và ăn uống**, giáo dục, y tế, bất động sản, vui chơi giải trí; Phụ lục I không có bán buôn, bán lẻ). Nhiều ngành mà có ngành thuộc danh mục thì được gia hạn toàn bộ (khoản 5 Điều 2).
+
+| Kỳ (GTGT, TNCN của hộ) | Nộp chậm nhất |
+|---|---|
+| Tháng 5/2026 | 20/11/2026 |
+| Tháng 6 đến tháng 9/2026 | 21/12/2026 |
+| Quý 2/2026 | 02/11/2026 |
+| Quý 3/2026 | 30/12/2026 |
+
+Phải gửi Văn bản đề nghị gia hạn (Mẫu Phụ lục II) cùng hồ sơ khai thuế, hoặc chậm nhất **02/11/2026**; gửi sau ngày này thì không được gia hạn (khoản 2, 3 Điều 3).
+
 ## Hạn trùng ngày nghỉ
 
 Khoản 7 Điều 3 **Nghị định 252/2026/NĐ-CP**: "Trường hợp ngày cuối cùng của thời hạn nộp hồ sơ khai thuế, thời hạn nộp thuế, thời hạn cơ quan quản lý thuế giải quyết hồ sơ thuế trùng với ngày nghỉ theo quy định thì ngày cuối cùng của thời hạn được tính là ngày làm việc liền kề sau ngày nghỉ đó."
