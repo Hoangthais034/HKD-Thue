@@ -1,6 +1,6 @@
 ---
 name: viet-test-case
-description: Soát câu trả lời của AI về thuế, pháp luật hộ kinh doanh (HKD) và viết test case cho bot theo định dạng bot-eval, dựa trên kiến thức của skill nghiep-vu-thue. Dùng khi người dùng đưa một câu trả lời sai (chữ hoặc ảnh chụp), bảo soát lỗi AI, viết hoặc thêm test case, thêm câu vào bộ test.
+description: Soát câu trả lời của AI về thuế, pháp luật hộ kinh doanh (HKD) và viết test case cho bot theo định dạng bot-eval, dựa trên kiến thức của skill nghiep-vu-thue. Dùng khi người dùng đưa một câu trả lời sai (chữ hoặc ảnh chụp), bảo soát lỗi AI, viết hoặc thêm test case, thêm câu vào bộ test, hoặc muốn sinh thêm câu hỏi sâu, câu hỏi khó về thuế để thử bot.
 ---
 
 # Viết test case cho bot thuế hộ kinh doanh
@@ -18,6 +18,10 @@ Chủ đề chưa có trong kho thì bổ sung kho theo skill `nghiep-vu-thue`, 
 ## Soát câu trả lời
 
 Tách câu trả lời thành từng ý kiểm được (ngày, số, mẫu, điều khoản dẫn, thứ trong tuần). Kiểm cả ý phụ: AI từng sai ở dòng "30/01/2027 là thứ Sáu". Ghi theo bảng: AI trả lời (trích nguyên văn) | Đúng | Căn cứ. Lỗi mới thì thêm vào [references/loi-ai-da-gap.md](references/loi-ai-da-gap.md).
+
+## Sinh câu hỏi sâu từ kho
+
+Khi được bảo viết thêm câu hỏi để thử bot (không có câu trả lời sai sẵn): chọn quy định trong kho (ngưỡng, thuế suất, thời hạn, ngoại lệ, văn bản sửa đổi) và đặt câu hỏi ở chỗ dễ sai. Ví dụ: doanh thu sát hoặc đúng 01 tỷ, hạn rơi vào ngày nghỉ, hộ nhiều ngành, mới ra kinh doanh giữa năm, người dùng khẳng định sai và đòi bot đồng ý. Đáp án mẫu lấy từ kho, dẫn Điều, khoản; `group` đặt theo chủ đề.
 
 ## Viết test case
 

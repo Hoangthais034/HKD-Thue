@@ -1,6 +1,9 @@
 # Skill tra nghiệp vụ thuế (`hkd:nghiep-vu-thue`)
 
-Kho quy định thuế và pháp luật về hộ kinh doanh, lấy từ văn bản chính thức. Hai skill còn lại lấy đáp án đúng từ kho này.
+Kho quy định thuế và pháp luật về hộ kinh doanh, lấy từ văn bản chính thức. Đây là nền cho cả plugin: các skill và bot khác dựa vào kho này để
+
+- **kiểm tra bot**: đối chiếu câu hỏi và câu trả lời của bot với luật (dùng trong `viet-test-case`, `cham-diem-bot`);
+- **sinh câu hỏi sâu hơn**: lấy quy định, ngưỡng, mốc thời hạn trong kho làm chất liệu cho câu test khó (dùng trong `viet-test-case`).
 
 Gọi: hỏi thẳng câu về thuế hộ kinh doanh (kê khai, thời hạn, ngưỡng doanh thu, hóa đơn, xử phạt…), hoặc gõ `/hkd:nghiep-vu-thue <câu hỏi>`.
 
@@ -10,6 +13,8 @@ Gọi: hỏi thẳng câu về thuế hộ kinh doanh (kê khai, thời hạn, n
 - Nêu thẳng đáp án (ngày, số tiền, mẫu) rồi mới giải thích.
 - Câu hỏi thiếu thông tin làm đáp án khác đi (doanh thu năm, khai tháng hay quý) thì hỏi lại đúng thông tin đó, hoặc nêu từng trường hợp.
 - Không tìm được căn cứ thì ghi `[CẦN XÁC MINH]`, không đoán.
+
+Trả lời một câu hỏi:
 
 ```mermaid
 flowchart TD
@@ -24,6 +29,17 @@ flowchart TD
     R --> W["4. Ghi nguyên văn vào kho,<br/>kèm ngày tra"]
     W --> A
     B -.->|"không tìm được"| X["Ghi [CẦN XÁC MINH]"]
+```
+
+Kho được dùng ở đâu:
+
+```mermaid
+flowchart LR
+    K["nghiep-vu-thue<br/>kho quy định"] -->|"đối chiếu"| A["Kiểm tra câu hỏi,<br/>câu trả lời của bot"]
+    K -->|"quy định, ngưỡng, mốc"| B["Sinh câu hỏi sâu hơn<br/>để thử bot"]
+    K -->|"tra trực tiếp"| C["Trả lời người dùng"]
+    A --> X["viet-test-case<br/>cham-diem-bot"]
+    B --> Y["viet-test-case"]
 ```
 
 ## Kho gồm

@@ -2,20 +2,31 @@
 
 | Skill | Việc | Cần có trong thư mục đang làm việc | Đọc thêm |
 |---|---|---|---|
-| `hkd:nghiep-vu-thue` | Tra quy định thuế hộ kinh doanh | Không cần gì | [README](skills/nghiep-vu-thue/README.md) |
-| `hkd:viet-test-case` | Soát câu trả lời AI, viết test case | `bot-eval/` và `hkd2026-docs/03-langfuse-hkd/bot-eval-final/` | [README](skills/viet-test-case/README.md) |
+| `hkd:nghiep-vu-thue` | Kho quy định thuế hộ kinh doanh, nền để kiểm tra bot và sinh câu hỏi | Không cần gì | [README](skills/nghiep-vu-thue/README.md) |
+| `hkd:viet-test-case` | Soát câu trả lời AI; viết test case từ lỗi AI hoặc sinh câu hỏi sâu từ kho | `bot-eval/` và `hkd2026-docs/03-langfuse-hkd/bot-eval-final/` | [README](skills/viet-test-case/README.md) |
 | `hkd:cham-diem-bot` | Chấm lượt chạy bot-eval | Như trên, thêm `.env` của bot-eval để đọc Langfuse | [README](skills/cham-diem-bot/README.md) |
 
-Ba skill nối với nhau: `nghiep-vu-thue` giữ đáp án đúng; `viet-test-case` dùng nó để soát lỗi AI và viết câu test; `cham-diem-bot` chấm bot bằng bộ test đó và đề xuất sửa cách chấm.
+`nghiep-vu-thue` là nền: kho quy định thuế lấy từ văn bản chính thức. Hai skill còn lại (và các bot khác) dựa vào kho này để làm hai việc:
+
+- **Kiểm tra bot**: soát câu hỏi và câu trả lời của bot xem có đúng luật không (`viet-test-case` soát từng câu, `cham-diem-bot` chấm cả lượt chạy).
+- **Sinh câu hỏi sâu hơn**: từ quy định trong kho, viết thêm câu hỏi khó (trường hợp lân cận, mốc ranh giới, hội thoại nhiều lượt) để thử cách bot trả lời (`viet-test-case`).
 
 ```mermaid
-flowchart LR
-    K["nghiep-vu-thue<br/>kho văn bản luật"] -->|"đáp án có căn cứ"| V["viet-test-case<br/>soát lỗi AI, viết test"]
-    K -->|"đối chiếu khi chấm tay"| C["cham-diem-bot<br/>chấm lượt chạy"]
-    V -->|"câu test mới"| T[("bộ test<br/>bot-eval-final")]
+flowchart TD
+    K["nghiep-vu-thue<br/>kho quy định thuế<br/>(nền cho mọi việc)"]
+
+    K -->|"đáp án có căn cứ"| CHECK["Kiểm tra bot<br/>câu hỏi + câu trả lời đúng luật chưa"]
+    K -->|"quy định, mốc, ngưỡng"| GEN["Sinh câu hỏi sâu hơn<br/>trường hợp khó để thử bot"]
+
+    CHECK --> V1["viet-test-case<br/>soát từng câu trả lời"]
+    CHECK --> C["cham-diem-bot<br/>chấm cả lượt chạy"]
+    GEN --> V2["viet-test-case<br/>viết câu test mới"]
+
+    V1 -->|"lỗi AI mới thành câu test"| T[("bộ test<br/>bot-eval-final")]
+    V2 --> T
     T --> E["bot-eval chạy bot"]
     E --> C
-    C -->|"lỗi AI mới"| V
+    C -->|"câu bot sai"| V1
     C -->|"sửa cách chấm<br/>(khi được đồng ý)"| T
 ```
 
