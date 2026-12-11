@@ -26,8 +26,8 @@ Mỗi lỗi khoảng 10 case, nối vào `hkd2026-docs/03-langfuse-hkd/bot-eval-
 - Trước khi viết, đọc các câu cùng chủ đề đã có trong `bot-eval-final` để không trùng.
 - Đủ các kiểu: câu hỏi gốc đã làm AI sai, cách hỏi khác kiểu người dân, trường hợp lân cận (tháng, năm, mới ra kinh doanh), mốc ranh giới (trùng ngày nghỉ, đúng ngưỡng doanh thu), hội thoại nhiều lượt có người dùng sửa sai.
 - `question` không chứa sẵn đáp án, trừ câu bẫy. `group` là tên lỗi.
-- `keywords`: các ý bắt buộc cách nhau `;`, cách viết thay thế cách nhau `|` (`31/01|31/1`).
-- `forbidden`: chỉ cụm sai cụ thể (`30/01/2027`), không cấm chữ mà câu đúng cũng có thể chứa.
+- `keywords`: các ý bắt buộc cách nhau `;`, cách viết thay thế cách nhau `|` (`31/01|31/1`). Bot-eval bỏ dấu chấm trước khi so, nên số `700.000` khớp cả trong `7.000.000`: viết kèm đơn vị (`700.000 đồng`).
+- `forbidden`: chỉ cụm sai cụ thể (`30/01/2027`), không cấm chữ mà câu đúng cũng có thể chứa: cụm bot hay viết ở dạng phủ định (`theo số tháng thực tế kinh doanh` trong "không tính theo số tháng thực tế kinh doanh"), hay thứ đáp án mẫu cũng có (cấm ```` ``` ```` khi đáp án là một công thức Excel sửa lại).
 - `expected_answer`: viết như một câu trả lời đúng, có căn cứ lấy từ kho. Nó phải tự đạt `keywords` và không dính `forbidden`. Không tìm được căn cứ thì ghi `[CẦN XÁC MINH]`.
 
 ## Kiểm tra sau khi viết
