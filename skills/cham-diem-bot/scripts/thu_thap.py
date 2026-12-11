@@ -68,11 +68,15 @@ def main() -> None:
           f"({len(current)} câu)")
 
     # Trace bot trong khung giờ chạy (chỉ đọc)
-    roots, steps_of = [], {}
+    roots, steps_of, langfuse = [], {}, None
     if not args.no_trace:
         load_dotenv(BOT_EVAL / ".env")
         from langfuse import Langfuse
         api = Langfuse(additional_headers={"cf-access-token": os.environ["CF_ACCESS_TOKEN"]}).api
+        # Chỉ ghi địa chỉ trang và mã project (để báo cáo dựng link mở trace), không ghi khoá
+        projects = api.projects.get().data
+        langfuse = {"host": os.environ.get("LANGFUSE_HOST", "").rstrip("/"),
+                    "project": projects[0].id if projects else None}
         t0 = datetime.fromisoformat(config["started_at"]).replace(tzinfo=LOCAL_TZ) - timedelta(minutes=2)
         t1 = datetime.fromtimestamp((run_dir / "result.json").stat().st_mtime, LOCAL_TZ) + timedelta(minutes=5)
         cursor = None
@@ -146,14 +150,14 @@ def main() -> None:
             "group": meta.get("group") or item.get("group"), "question": q, "answer": output,
             "expected_answer": expected,
             "cho_nv": "CẦN XÁC" in expected.upper(),
-            "trace_id": root.trace_id if root else None, "tools": tools,
+            "trace_id": root.trace_id if root else None, "trace_cham": r.get("trace_id"), "tools": tools,
             "diem_bot_eval": {n: s.get("value") for n, s in (r.get("scores") or {}).items()},
             "ghi_chu_bot_eval": {n: s.get("comment") for n, s in (r.get("scores") or {}).items() if s.get("comment")},
             "cham_tu_dong": auto,
         })
 
     data = {"run_dir": str(run_dir), "dataset": config["dataset"], "run": config["run"],
-            "bo_test": path.name if path else None, "rows": out_rows}
+            "bo_test": path.name if path else None, "langfuse": langfuse, "rows": out_rows}
     (out / "du_lieu.json").write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 
     found = sum(1 for x in out_rows if x["trace_id"])

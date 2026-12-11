@@ -63,7 +63,12 @@ Ghi kết quả vào `cham_tay.json` cùng thư mục, mỗi câu một mục:
 .venv/Scripts/python.exe "<skill>/scripts/bao_cao.py" "<thư mục báo cáo>"
 ```
 
-Ra `bao-cao.xlsx` (sheet `tong_hop` và `chi_tiet`, ô đỏ là Trượt) và `bao-cao.md`.
+Ra `bao-cao.xlsx` và `bao-cao.md`:
+- `tong_hop`: số liệu chung và bảng theo nhóm (`group`), để biết nhóm nào hỏng nhiều.
+- `can_xem`: chỉ các câu cần xem (chấm lỏng, Trượt, chấm oan, có đề xuất sửa cách chấm, chờ nghiệp vụ), nặng trước, có bộ lọc.
+- `chi_tiet`: mọi câu.
+- Mỗi câu có link `mở bot` (trace của bot trên Langfuse: câu trả lời, tool đã gọi) và `mở chấm` (trace bot-eval ghi điểm tự động). Link cần `du_lieu.json` thu thập có đọc Langfuse (không dùng `--no-trace`).
+- `bao-cao.md` xếp câu Trượt theo mã lỗi, nặng trước.
 
 **4. Báo cho người dùng** bằng tiếng Việt, ngắn gọn:
 - Đường dẫn hai file báo cáo.

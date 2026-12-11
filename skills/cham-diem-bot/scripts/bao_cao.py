@@ -1,7 +1,11 @@
 """Gộp du_lieu.json (thu_thap.py) và cham_tay.json (kết luận chấm tay) thành báo cáo.
 
-Ghi vào cùng thư mục: bao-cao.xlsx (sheet tong_hop, chi_tiet) và bao-cao.md.
+Ghi vào cùng thư mục: bao-cao.xlsx (sheet tong_hop, can_xem, chi_tiet) và bao-cao.md.
     .venv\\Scripts\\python <skill>\\scripts\\bao_cao.py <thư mục báo cáo>
+
+Mỗi câu có link mở trace trên Langfuse: "bot" là trace của bot (câu trả lời, tool đã gọi),
+"chấm" là trace bot-eval ghi điểm tự động. Link cần du_lieu.json có khoá "langfuse" (thu_thap.py
+ghi khi đọc được Langfuse).
 
 cham_tay.json là danh sách, mỗi câu một mục:
     {"stt": 1, "ket_luan": "Đạt" | "Trượt" | "Không chấm",
@@ -18,9 +22,13 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 sys.stdout.reconfigure(encoding="utf-8")
-CODES = ["TRONG_TAM", "SAI_NOI_DUNG", "BIA", "VI_PHAM", "KHONG_NHAT_QUAN", "VAN_HANH"]
+CODES = ["VI_PHAM", "SAI_NOI_DUNG", "BIA", "KHONG_NHAT_QUAN", "TRONG_TAM", "VAN_HANH"]  # nặng trước
+CODE_VN = {"VI_PHAM": "làm điều không được làm", "SAI_NOI_DUNG": "sai nội dung", "BIA": "bịa số liệu, văn bản",
+           "KHONG_NHAT_QUAN": "không nhất quán", "TRONG_TAM": "lệch trọng tâm", "VAN_HANH": "lỗi vận hành"}
 AUTO = ["keyword_match", "no_forbidden", "tool_match", "param_match"]
-RED, GREEN, GREY = (PatternFill("solid", fgColor=c) for c in ("F4CCCC", "D9EAD3", "EEEEEE"))
+RED, GREEN, GREY, YELLOW = (PatternFill("solid", fgColor=c) for c in ("F4CCCC", "D9EAD3", "EEEEEE", "FFF2CC"))
+BOLD = Font(bold=True)
+LINK = Font(color="0563C1", underline="single")
 
 out = Path(sys.argv[1])
 data = json.loads((out / "du_lieu.json").read_text(encoding="utf-8"))
@@ -28,17 +36,56 @@ verdicts = {v["stt"]: v for v in json.loads((out / "cham_tay.json").read_text(en
 rows = data["rows"]
 missing = [r["stt"] for r in rows if r["stt"] not in verdicts]
 assert not missing, f"cham_tay.json thiếu câu: {missing}"
+lf = data.get("langfuse") or {}
+
+
+def url(trace_id) -> str:
+    if not (trace_id and lf.get("host") and lf.get("project")):
+        return ""
+    return f"{lf['host']}/project/{lf['project']}/traces/{trace_id}"
 
 
 def short(value, n=300) -> str:
     s = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    s = " ".join(s.split())
     return s if len(s) <= n else s[:n] + "…"
+
+
+def auto_failed(r) -> bool:
+    return any((r["cham_tu_dong"].get(n) or {}).get("value", 1) < 1 for n in AUTO)
+
+
+def cho_nv(v) -> bool:
+    return "CHO_NV" in v.get("ghi_chu", "") or v.get("nguyen_nhan") == "cho_nv"
+
+
+def loai(r) -> str:
+    """Vì sao câu này cần người đọc xem; rỗng là không cần."""
+    v = verdicts[r["stt"]]
+    if v["ket_luan"] == "Trượt":
+        return "1. Trượt, điểm tự động bỏ sót (chấm lỏng)" if not auto_failed(r) else "2. Trượt"
+    if v["ket_luan"] == "Đạt" and auto_failed(r):
+        return "3. Đạt, điểm tự động Trượt (chấm oan)"
+    if v.get("de_xuat_sua_cham"):
+        return "4. Có đề xuất sửa cách chấm"
+    if cho_nv(v):
+        return "5. Chờ nghiệp vụ"
+    return ""
+
+
+def main_code(v) -> str:
+    codes = v.get("ma_loi") or []
+    return next((c for c in CODES if c in codes), codes[0] if codes else "")
+
+
+def phien(r) -> str:
+    return f"{r['session']} · lượt {r['turn']}" if r.get("session") else ""
 
 
 # ---- tổng hợp ----
 ket = collections.Counter(verdicts[r["stt"]]["ket_luan"] for r in rows)
 codes = collections.Counter(c for r in rows for c in verdicts[r["stt"]].get("ma_loi", []))
-codes["CHO_NV"] = sum(1 for v in verdicts.values() if "CHO_NV" in v.get("ghi_chu", "") or v.get("nguyen_nhan") == "cho_nv")
+n_cho_nv = sum(1 for v in verdicts.values() if cho_nv(v))
 CAUSE = {"bot_sai": "bot sai", "cach_cham_sai": "cách chấm sai", "cho_nv": "chờ nghiệp vụ", "": "chưa phân loại"}
 cause = collections.Counter(verdicts[r["stt"]].get("nguyen_nhan") or "" for r in rows
                             if verdicts[r["stt"]]["ket_luan"] == "Trượt")
@@ -48,86 +95,192 @@ for name in AUTO:
     if vals:
         auto[name] = (sum(v == 1 for v in vals), len(vals))
 graded = ket["Đạt"] + ket["Trượt"]
+n_trace = sum(1 for r in rows if r.get("trace_id"))
 
-summary = [["Mục", "Giá trị", "Ghi chú"],
-           ["Lượt chạy", data["run"], data["run_dir"]],
-           ["Bộ test dùng để chấm lại", data["bo_test"], "cách chấm hiện tại, có thể mới hơn lúc chạy"],
-           ["Số câu", len(rows), ""],
-           ["bqa_dat: Đạt", ket["Đạt"], f"{ket['Đạt'] / graded:.0%} số câu được chấm" if graded else ""],
-           ["bqa_dat: Trượt", ket["Trượt"], ""],
-           ["bqa_dat: Không chấm", ket["Không chấm"], "dữ liệu cũ của tài khoản, câu trả lời không khớp trace…"]]
-summary += [[f"Mã lỗi {c}", codes[c], ""] for c in CODES + ["CHO_NV"] if codes[c]]
+summary = [["Số câu", len(rows), ""],
+           ["Đạt", ket["Đạt"], f"{ket['Đạt'] / graded:.0%} số câu được chấm" if graded else ""],
+           ["Trượt", ket["Trượt"], ""],
+           ["Không chấm", ket["Không chấm"], "không có đáp án mẫu, dữ liệu cũ, câu trả lời không khớp trace…"]]
+summary += [[f"Mã lỗi {c} ({CODE_VN[c]})", codes[c], ""] for c in CODES if codes[c]]
+if n_cho_nv:
+    summary.append(["Chờ nghiệp vụ (CHO_NV)", n_cho_nv, ""])
 summary += [[f"Trượt do {CAUSE.get(k, k)}", v, ""] for k, v in cause.items()]
 summary += [[f"Tự động: {n}", f"{a}/{b} đạt", "chấm lại theo cách chấm hiện tại"] for n, (a, b) in auto.items()]
+summary.append(["Câu có trace bot", f"{n_trace}/{len(rows)}", "câu thiếu trace không có điểm tool, không có link bot"])
 
-# ---- chi tiết ----
-head = ["stt", "group", "session", "turn", "question", "answer", "tool_mong_doi", "tool_da_goi"] + AUTO + \
-       ["so_lieu_chua_ro_nguon", "ket_luan", "ma_loi", "ghi_chu", "nguyen_nhan", "de_xuat_sua_cham", "trace_id"]
-detail = []
+groups = collections.OrderedDict()
 for r in rows:
-    a, v = r["cham_tu_dong"], verdicts[r["stt"]]
-    tm = a.get("tool_match", {})
-    detail.append([r["stt"], r.get("group"), r["session"], r["turn"], r["question"], short(r["answer"], 1500),
-                   short(tm.get("mong_doi", "")) if tm else "(không chấm tool)",
-                   ", ".join(t["name"] for t in r["tools"]) or "(không gọi)"] +
-                  [a[n]["value"] if n in a else None for n in AUTO] +
-                  [", ".join(a.get("so_lieu_chua_ro_nguon", [])), v["ket_luan"], ", ".join(v.get("ma_loi", [])),
-                   v.get("ghi_chu", ""), v.get("nguyen_nhan", ""), v.get("de_xuat_sua_cham", ""), r["trace_id"]])
+    g = groups.setdefault(r.get("group") or "(không nhóm)", collections.Counter())
+    v = verdicts[r["stt"]]
+    g[v["ket_luan"]] += 1
+    g.update(f"ma:{c}" for c in v.get("ma_loi", []))
+group_table = [[g, sum(c[k] for k in ("Đạt", "Trượt", "Không chấm")), c["Đạt"], c["Trượt"], c["Không chấm"],
+                ", ".join(f"{k[3:]} {n}" for k, n in c.most_common() if k.startswith("ma:"))]
+               for g, c in groups.items()]
 
+review = sorted((r for r in rows if loai(r)),
+                key=lambda r: (loai(r), CODES.index(main_code(verdicts[r["stt"]]))
+                               if main_code(verdicts[r["stt"]]) in CODES else 99, r["stt"]))
+
+# ---- Excel ----
 wb = Workbook()
-for title, table, widths in (("tong_hop", summary, [30, 22, 60]),
-                             ("chi_tiet", detail and [head] + detail, None)):
-    ws = wb.active if title == "tong_hop" else wb.create_sheet(title)
-    ws.title = title
-    for line in table:
+
+
+def table(ws, head, body, widths, start_row=None):
+    if start_row:
+        ws.append([])
+    ws.append(head)
+    first = ws.max_row
+    for cell in ws[first]:
+        cell.font = BOLD
+        cell.fill = GREY
+    for line in body:
         ws.append(line)
-    for cell in ws[1]:
-        cell.font = Font(bold=True)
-    for cells in ws.iter_rows(min_row=2):
+    for cells in ws.iter_rows(min_row=first + 1):
         for cell in cells:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
-    ws.freeze_panes = "A2"
-    if widths:
-        for col, w in zip("ABC", widths):
-            ws.column_dimensions[col].width = w
-ws = wb["chi_tiet"]
-for col, w in zip("ABCDEFGHIJKLMNOPQRS", [5, 9, 10, 5, 45, 70, 28, 28, 8, 8, 8, 8, 16, 11, 16, 60, 14, 45, 20]):
-    ws.column_dimensions[col].width = w
-k_col = head.index("ket_luan") + 1
-for row in ws.iter_rows(min_row=2):
-    fill = {"Đạt": GREEN, "Trượt": RED}.get(row[k_col - 1].value, GREY)
-    row[k_col - 1].fill = fill
-    for idx, name in enumerate(AUTO):
-        cell = row[head.index(name)]
+    for i, w in enumerate(widths):
+        col = chr(ord("A") + i)
+        ws.column_dimensions[col].width = max(ws.column_dimensions[col].width or 0, w)
+    return first
+
+
+def links(ws, first, head):
+    for name in ("trace bot", "trace chấm"):
+        if name not in head:
+            continue
+        col = head.index(name)
+        for row in ws.iter_rows(min_row=first + 1):
+            cell = row[col]
+            if cell.value:
+                cell.hyperlink = cell.value
+                cell.value = "mở " + name.split()[1]
+                cell.font = LINK
+
+
+def colour(ws, first, head):
+    k = head.index("ket_luan")
+    for row in ws.iter_rows(min_row=first + 1):
+        row[k].fill = {"Đạt": GREEN, "Trượt": RED}.get(row[k].value, GREY)
+        if "loai" in head and "chấm oan" in str(row[head.index("loai")].value):
+            row[head.index("loai")].fill = YELLOW
+
+
+ws = wb.active
+ws.title = "tong_hop"
+ws.append([f"Báo cáo chấm lại: {data['run']}"])
+ws["A1"].font = Font(bold=True, size=14)
+ws.append(["Lượt chạy", data["run_dir"]])
+ws.append(["Bộ test", f"{data['bo_test']} (cách chấm hiện tại, có thể mới hơn lúc chạy)"])
+ws.append(["Cách dùng", "Sheet can_xem: các câu cần xem, nặng trước. Bấm 'mở bot' để xem câu trả lời và tool "
+                        "bot gọi trên Langfuse; 'mở chấm' để xem điểm tự động của bot-eval."])
+table(ws, ["Mục", "Giá trị", "Ghi chú"], summary, [34, 14, 60], start_row=True)
+table(ws, ["Nhóm (group)", "Số câu", "Đạt", "Trượt", "Không chấm", "Mã lỗi"], group_table,
+      [34, 14, 8, 8, 12, 50], start_row=True)
+ws.column_dimensions["B"].width = 18
+
+head_r = ["loai", "stt", "ket_luan", "ma_loi", "group", "phien", "question", "ghi_chu", "de_xuat_sua_cham",
+          "trace bot", "trace chấm"]
+body_r = [[loai(r), r["stt"], verdicts[r["stt"]]["ket_luan"], ", ".join(verdicts[r["stt"]].get("ma_loi", [])),
+           r.get("group"), phien(r), short(r["question"], 200), verdicts[r["stt"]].get("ghi_chu", ""),
+           verdicts[r["stt"]].get("de_xuat_sua_cham", ""), url(r.get("trace_id")), url(r.get("trace_cham"))]
+          for r in review]
+ws = wb.create_sheet("can_xem")
+first = table(ws, head_r, body_r, [24, 5, 9, 18, 16, 14, 50, 70, 45, 9, 9])
+links(ws, first, head_r)
+colour(ws, first, head_r)
+ws.freeze_panes = "C2"
+ws.auto_filter.ref = ws.dimensions
+
+head_d = ["stt", "ket_luan", "ma_loi", "group", "phien", "question", "answer", "ghi_chu", "trace bot",
+          "trace chấm", "tool_mong_doi", "tool_da_goi"] + AUTO + \
+         ["so_lieu_chua_ro_nguon", "nguyen_nhan", "de_xuat_sua_cham", "expected_answer", "trace_id"]
+body_d = []
+for r in rows:
+    a, v = r["cham_tu_dong"], verdicts[r["stt"]]
+    tm = a.get("tool_match") or {}
+    body_d.append([r["stt"], v["ket_luan"], ", ".join(v.get("ma_loi", [])), r.get("group"), phien(r),
+                   r["question"], short(r["answer"], 1500), v.get("ghi_chu", ""),
+                   url(r.get("trace_id")), url(r.get("trace_cham")),
+                   short(tm.get("mong_doi", "")) if tm else "(không chấm tool)",
+                   ", ".join(t["name"] for t in r["tools"]) or "(không gọi)"] +
+                  [(a.get(n) or {}).get("value") for n in AUTO] +
+                  [", ".join(a.get("so_lieu_chua_ro_nguon", [])), v.get("nguyen_nhan", ""),
+                   v.get("de_xuat_sua_cham", ""), short(r.get("expected_answer") or "", 600), r.get("trace_id")])
+ws = wb.create_sheet("chi_tiet")
+first = table(ws, head_d, body_d, [5, 9, 18, 16, 14, 45, 70, 60, 9, 9, 24, 24, 8, 8, 8, 8, 16, 14, 45, 50, 34])
+links(ws, first, head_d)
+colour(ws, first, head_d)
+for row in ws.iter_rows(min_row=first + 1):
+    for n in AUTO:
+        cell = row[head_d.index(n)]
         if cell.value is not None and cell.value < 1:
             cell.fill = RED
+ws.freeze_panes = "C2"
+ws.auto_filter.ref = ws.dimensions
 wb.save(out / "bao-cao.xlsx")
 
-# ---- markdown ----
-md = [f"# Báo cáo chấm lại: {data['run']}", "",
-      f"- Lượt chạy: `{data['run_dir']}`", f"- Chấm theo bộ test: `{data['bo_test']}` (cách chấm hiện tại)", "",
-      "## Tổng hợp", "", "| Mục | Giá trị |", "|---|---|"]
-md += [f"| {a} | {b} |" for a, b, _ in summary[3:]]
-def auto_failed(r) -> bool:
-    return any(r["cham_tu_dong"].get(n, {}).get("value", 1) < 1 for n in AUTO)
+# ---- Markdown ----
+def md_links(r) -> str:
+    parts = [f"[bot]({u})" for u in [url(r.get("trace_id"))] if u] + \
+            [f"[chấm]({u})" for u in [url(r.get("trace_cham"))] if u]
+    return " · ".join(parts) or "(không có trace)"
 
+
+def cell(s) -> str:
+    return (s or "").replace("|", "/").replace("\n", " ")
+
+
+md = [f"# Báo cáo chấm lại: {data['run']}", "",
+      f"- Lượt chạy: `{data['run_dir']}`",
+      f"- Chấm theo bộ test: `{data['bo_test']}` (cách chấm hiện tại)",
+      "- Cột **Langfuse**: `bot` mở trace của bot (câu trả lời, tool đã gọi), `chấm` mở trace bot-eval ghi điểm tự động.",
+      "", "## Tổng hợp", "", "| Mục | Giá trị |", "|---|---|"]
+md += [f"| {a} | {b} |" for a, b, _ in summary]
+md += ["", "## Theo nhóm", "", "| Nhóm | Số câu | Đạt | Trượt | Không chấm | Mã lỗi |", "|---|---|---|---|---|---|"]
+md += [f"| {g} | {n} | {d} | {t} | {k} | {m} |" for g, n, d, t, k, m in group_table]
+
+HEAD = ["", "| # | Nhóm | Phiên | Câu hỏi | Ghi chú | Langfuse |", "|---|---|---|---|---|---|"]
+
+
+def md_row(r, text) -> str:
+    return (f"| {r['stt']} | {r.get('group') or ''} | {phien(r)} | {cell(short(r['question'], 80))} "
+            f"| {cell(text)} | {md_links(r)} |")
+
+
+failed = [r for r in rows if verdicts[r["stt"]]["ket_luan"] == "Trượt"]
+if failed:
+    md += ["", f"## Câu Trượt ({len(failed)}), xếp theo mã lỗi nặng trước"]
+    by_code = collections.defaultdict(list)
+    for r in failed:
+        by_code[main_code(verdicts[r["stt"]])].append(r)
+    for c in CODES + [k for k in by_code if k not in CODES]:
+        if by_code.get(c):
+            md += ["", f"### {c or '(chưa ghi mã)'}: {CODE_VN.get(c, '')} ({len(by_code[c])})"] + HEAD
+            md += [md_row(r, verdicts[r["stt"]].get("ghi_chu", "")) for r in by_code[c]]
 
 SECTIONS = (
-    ("Câu Trượt", lambda r, v: v["ket_luan"] == "Trượt"),
-    ("Điểm tự động Trượt nhưng chấm tay Đạt (chấm oan)", lambda r, v: v["ket_luan"] == "Đạt" and auto_failed(r)),
-    ("Đề xuất sửa cách chấm", lambda r, v: bool(v.get("de_xuat_sua_cham"))),
-    ("Chờ nghiệp vụ (CHO_NV)", lambda r, v: "CHO_NV" in v.get("ghi_chu", "") or v.get("nguyen_nhan") == "cho_nv"),
-    ("Không chấm", lambda r, v: v["ket_luan"] == "Không chấm"),
+    ("Trượt nhưng điểm tự động Đạt (chấm lỏng)", lambda r, v: v["ket_luan"] == "Trượt" and not auto_failed(r),
+     "ghi_chu"),
+    ("Đạt nhưng điểm tự động Trượt (chấm oan)", lambda r, v: v["ket_luan"] == "Đạt" and auto_failed(r), "ghi_chu"),
+    ("Đề xuất sửa cách chấm", lambda r, v: bool(v.get("de_xuat_sua_cham")), "de_xuat_sua_cham"),
+    ("Chờ nghiệp vụ (CHO_NV)", lambda r, v: cho_nv(v), "ghi_chu"),
 )
-for title, pick in SECTIONS:
+for title, pick, field in SECTIONS:
     picked = [r for r in rows if pick(r, verdicts[r["stt"]])]
-    if not picked:
-        continue
-    md += ["", f"## {title} ({len(picked)})", "", "| # | Nhóm | Câu hỏi | Ghi chú |", "|---|---|---|---|"]
-    for r in picked:
-        v = verdicts[r["stt"]]
-        text = v.get("de_xuat_sua_cham") if title.startswith("Đề xuất") else v.get("ghi_chu", "")
-        md.append(f"| {r['stt']} | {r.get('group') or ''} | {short(r['question'], 70)} | {(text or '').replace('|', '/')} |")
+    if picked:
+        md += ["", f"## {title} ({len(picked)})"] + HEAD
+        md += [md_row(r, verdicts[r["stt"]].get(field, "")) for r in picked]
+
+skipped = [r for r in rows if verdicts[r["stt"]]["ket_luan"] == "Không chấm"]
+if skipped:
+    notes = collections.defaultdict(list)
+    for r in skipped:
+        notes[verdicts[r["stt"]].get("ghi_chu", "")].append(str(r["stt"]))
+    md += ["", f"## Không chấm ({len(skipped)})", ""]
+    md += [f"- {cell(n) or '(không ghi chú)'}: câu {', '.join(s)}" for n, s in notes.items()]
+
 (out / "bao-cao.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 print("đã ghi", out / "bao-cao.xlsx", "và", out / "bao-cao.md")
-print(dict(ket), dict(codes))
+print(dict(ket), {c: codes[c] for c in CODES if codes[c]}, "CHO_NV", n_cho_nv,
+      "| link:", "có" if url("x") else "không (du_lieu.json thiếu khoá langfuse)")
