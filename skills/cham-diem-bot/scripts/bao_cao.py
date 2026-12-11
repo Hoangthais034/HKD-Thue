@@ -3,8 +3,8 @@
 Ghi vào cùng thư mục: bao-cao.xlsx (sheet tong_hop, can_xem, chi_tiet) và bao-cao.md.
     .venv\\Scripts\\python <skill>\\scripts\\bao_cao.py <thư mục báo cáo>
 
-Mỗi câu có link mở trace trên Langfuse: "bot" là trace của bot (câu trả lời, tool đã gọi),
-"chấm" là trace bot-eval ghi điểm tự động. Link cần du_lieu.json có khoá "langfuse" (thu_thap.py
+Mỗi câu có link Langfuse: "Xem câu trả lời" là trace của bot (câu trả lời, tool đã gọi),
+"Xem điểm tự động" là trace bot-eval ghi điểm. Link cần du_lieu.json có khoá "langfuse" (thu_thap.py
 ghi khi đọc được Langfuse).
 
 cham_tay.json là danh sách, mỗi câu một mục:
@@ -170,7 +170,7 @@ if n_cho_nv:
     summary.append(["Chờ nghiệp vụ (CHO_NV)", n_cho_nv, ""])
 summary += [[f"Trượt do {CAUSE.get(k, k)}", v, ""] for k, v in cause.items()]
 summary += [[f"Tự động: {n}", f"{a}/{b} đạt", "chấm lại theo cách chấm hiện tại"] for n, (a, b) in auto.items()]
-summary.append(["Câu có trace bot", f"{n_trace}/{len(rows)}", "câu thiếu trace không có điểm tool, không có link bot"])
+summary.append(["Câu có trace bot", f"{n_trace}/{len(rows)}", "câu thiếu trace không có điểm tool, không có link xem câu trả lời"])
 
 groups = collections.OrderedDict()
 for r in rows:
@@ -213,7 +213,7 @@ def table(ws, head, body, widths, start_row=None):
 
 
 def links(ws, first, head):
-    for name in ("trace bot", "trace chấm"):
+    for name in ("xem câu trả lời", "xem điểm tự động"):
         if name not in head:
             continue
         col = head.index(name)
@@ -221,7 +221,7 @@ def links(ws, first, head):
             cell = row[col]
             if cell.value:
                 cell.hyperlink = cell.value
-                cell.value = "mở " + name.split()[1]
+                cell.value = "mở Langfuse"
                 cell.font = LINK
 
 
@@ -239,8 +239,8 @@ ws.append([f"Báo cáo chấm lại: {data['run']}"])
 ws["A1"].font = Font(bold=True, size=14)
 ws.append(["Lượt chạy", data["run_dir"]])
 ws.append(["Bộ test", f"{data['bo_test']} (cách chấm hiện tại, có thể mới hơn lúc chạy)"])
-ws.append(["Cách dùng", "Sheet can_xem: các câu cần xem, nặng trước, có điểm /10. Sheet tru_diem: mỗi khoản trừ một dòng, kèm lý do. Bấm 'mở bot' để xem câu trả lời và tool "
-                        "bot gọi trên Langfuse; 'mở chấm' để xem điểm tự động của bot-eval."])
+ws.append(["Cách dùng", "Sheet can_xem: các câu cần xem, nặng trước, có điểm /10. Sheet tru_diem: mỗi khoản trừ một dòng, kèm lý do. Bấm 'mở Langfuse' ở cột 'xem câu trả lời' để xem bot trả lời gì và gọi tool nào; "
+                        "ở cột 'xem điểm tự động' để xem bot-eval chấm máy ra sao."])
 table(ws, ["Mục", "Giá trị", "Ghi chú"], summary, [34, 14, 60], start_row=True)
 table(ws, ["Nhóm (group)", "Số câu", "Đạt", "Trượt", "Không chấm", "Điểm TB", "Mã lỗi"], group_table,
       [34, 14, 8, 8, 12, 10, 50], start_row=True)
@@ -250,20 +250,20 @@ ws.column_dimensions["D"].width = 60
 ws.column_dimensions["B"].width = 18
 
 head_r = ["loai", "stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "ghi_chu", "de_xuat_sua_cham",
-          "trace bot", "trace chấm"]
+          "xem câu trả lời", "xem điểm tự động"]
 body_r = [[loai(r), r["stt"], verdicts[r["stt"]]["ket_luan"], diem(verdicts[r["stt"]]), tru_text(verdicts[r["stt"]]),
            ", ".join(verdicts[r["stt"]].get("ma_loi", [])),
            r.get("group"), phien(r), short(r["question"], 200), verdicts[r["stt"]].get("ghi_chu", ""),
            verdicts[r["stt"]].get("de_xuat_sua_cham", ""), url(r.get("trace_id")), url(r.get("trace_cham"))]
           for r in review]
 ws = wb.create_sheet("can_xem")
-first = table(ws, head_r, body_r, [24, 5, 9, 6, 48, 18, 16, 14, 50, 70, 45, 9, 9])
+first = table(ws, head_r, body_r, [24, 5, 9, 6, 48, 18, 16, 14, 50, 70, 45, 16, 18])
 links(ws, first, head_r)
 colour(ws, first, head_r)
 ws.freeze_panes = "C2"
 ws.auto_filter.ref = ws.dimensions
 
-head_t = ["stt", "diem", "ma_loi", "muc", "diem_tru", "vi_sao_tru_muc_nay", "bang_chung", "question", "trace bot"]
+head_t = ["stt", "diem", "ma_loi", "muc", "diem_tru", "vi_sao_tru_muc_nay", "bang_chung", "question", "xem câu trả lời"]
 body_t = [[r["stt"], diem(verdicts[r["stt"]]), c, muc, -p, why, proof, short(r["question"], 200), url(r.get("trace_id"))]
           for r in rows for c, muc, p, why, proof in tru_diem(verdicts[r["stt"]])]
 ws = wb.create_sheet("tru_diem")
@@ -272,8 +272,8 @@ links(ws, first, head_t)
 ws.freeze_panes = "C2"
 ws.auto_filter.ref = ws.dimensions
 
-head_d = ["stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "answer", "ghi_chu", "trace bot",
-          "trace chấm", "tool_mong_doi", "tool_da_goi"] + AUTO + \
+head_d = ["stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "answer", "ghi_chu", "xem câu trả lời",
+          "xem điểm tự động", "tool_mong_doi", "tool_da_goi"] + AUTO + \
          ["so_lieu_chua_ro_nguon", "nguyen_nhan", "de_xuat_sua_cham", "expected_answer", "trace_id"]
 body_d = []
 for r in rows:
@@ -302,9 +302,9 @@ wb.save(out / "bao-cao.xlsx")
 
 # ---- Markdown ----
 def md_links(r) -> str:
-    parts = [f"[bot]({u})" for u in [url(r.get("trace_id"))] if u] + \
-            [f"[chấm]({u})" for u in [url(r.get("trace_cham"))] if u]
-    return " · ".join(parts) or "(không có trace)"
+    parts = [f"[Xem câu trả lời]({u})" for u in [url(r.get("trace_id"))] if u] + \
+            [f"[Xem điểm tự động]({u})" for u in [url(r.get("trace_cham"))] if u]
+    return "<br>".join(parts) or "(không có trace)"
 
 
 def cell(s) -> str:
@@ -314,7 +314,7 @@ def cell(s) -> str:
 md = [f"# Báo cáo chấm lại: {data['run']}", "",
       f"- Lượt chạy: `{data['run_dir']}`",
       f"- Chấm theo bộ test: `{data['bo_test']}` (cách chấm hiện tại)",
-      "- Cột **Langfuse**: `bot` mở trace của bot (câu trả lời, tool đã gọi), `chấm` mở trace bot-eval ghi điểm tự động.",
+      "- Cột **Langfuse**: **Xem câu trả lời** mở trên Langfuse câu bot đã trả lời và các tool đã gọi; **Xem điểm tự động** mở điểm máy chấm của bot-eval.",
       "", "## Tổng hợp", "", "| Mục | Giá trị |", "|---|---|"]
 md += [f"| {a} | {b} |" for a, b, _ in summary]
 md += ["", "## Cách tính điểm", "",

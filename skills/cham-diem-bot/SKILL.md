@@ -67,7 +67,7 @@ Ra `bao-cao.xlsx` (sheet `tong_hop`, `can_xem`, `tru_diem`, `chi_tiet`; ô đỏ
 - `tong_hop`: số liệu chung và bảng theo nhóm (`group`), để biết nhóm nào hỏng nhiều.
 - `can_xem`: chỉ các câu cần xem (chấm lỏng, Trượt, chấm oan, có đề xuất sửa cách chấm, chờ nghiệp vụ), nặng trước, có bộ lọc.
 - `chi_tiet`: mọi câu.
-- Mỗi câu có link `mở bot` (trace của bot trên Langfuse: câu trả lời, tool đã gọi) và `mở chấm` (trace bot-eval ghi điểm tự động). Link cần `du_lieu.json` thu thập có đọc Langfuse (không dùng `--no-trace`).
+- Mỗi câu có link `Xem câu trả lời` (trace của bot trên Langfuse: câu trả lời, tool đã gọi) và `Xem điểm tự động` (trace bot-eval ghi điểm). Link cần `du_lieu.json` thu thập có đọc Langfuse (không dùng `--no-trace`).
 - `bao-cao.md` xếp câu Trượt theo mã lỗi, nặng trước.
 
 **4. Báo cho người dùng** bằng tiếng Việt, ngắn gọn:
