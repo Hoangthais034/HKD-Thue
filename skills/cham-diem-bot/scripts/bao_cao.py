@@ -61,6 +61,14 @@ def url(trace_id) -> str:
     return f"{lf['host']}/project/{lf['project']}/traces/{trace_id}"
 
 
+def full(text) -> str:
+    """Giữ nguyên cả câu; chỉ đổi khối nút chọn (JSON hkd-...) thành danh sách nhãn nút cho dễ đọc."""
+    def nut(m):
+        labels = re.findall(r'"label":\s*"([^"]*)"', m.group(0))
+        return f"[Nút chọn: {' / '.join(labels)}]" if labels else m.group(0)
+    return re.sub(r"```hkd-\S*.*?```", nut, text or "", flags=re.S)
+
+
 def short(value, n=300) -> str:
     s = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     s = " ".join(s.split())
@@ -249,25 +257,25 @@ table(ws, ["Thang trừ (mỗi câu 10 điểm)", "Mức", "Điểm trừ", "Khi
 ws.column_dimensions["D"].width = 60
 ws.column_dimensions["B"].width = 18
 
-head_r = ["loai", "stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "ghi_chu", "de_xuat_sua_cham",
+head_r = ["loai", "stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "answer", "ghi_chu", "de_xuat_sua_cham",
           "xem câu trả lời", "xem điểm tự động"]
 body_r = [[loai(r), r["stt"], verdicts[r["stt"]]["ket_luan"], diem(verdicts[r["stt"]]), tru_text(verdicts[r["stt"]]),
            ", ".join(verdicts[r["stt"]].get("ma_loi", [])),
-           r.get("group"), phien(r), short(r["question"], 200), verdicts[r["stt"]].get("ghi_chu", ""),
+           r.get("group"), phien(r), full(r["question"]), full(r["answer"]), verdicts[r["stt"]].get("ghi_chu", ""),
            verdicts[r["stt"]].get("de_xuat_sua_cham", ""), url(r.get("trace_id")), url(r.get("trace_cham"))]
           for r in review]
 ws = wb.create_sheet("can_xem")
-first = table(ws, head_r, body_r, [24, 5, 9, 6, 48, 18, 16, 14, 50, 70, 45, 16, 18])
+first = table(ws, head_r, body_r, [24, 5, 9, 6, 48, 18, 16, 14, 50, 90, 70, 45, 16, 18])
 links(ws, first, head_r)
 colour(ws, first, head_r)
 ws.freeze_panes = "C2"
 ws.auto_filter.ref = ws.dimensions
 
-head_t = ["stt", "diem", "ma_loi", "muc", "diem_tru", "vi_sao_tru_muc_nay", "bang_chung", "question", "xem câu trả lời"]
-body_t = [[r["stt"], diem(verdicts[r["stt"]]), c, muc, -p, why, proof, short(r["question"], 200), url(r.get("trace_id"))]
+head_t = ["stt", "diem", "ma_loi", "muc", "diem_tru", "vi_sao_tru_muc_nay", "bang_chung", "question", "answer", "xem câu trả lời"]
+body_t = [[r["stt"], diem(verdicts[r["stt"]]), c, muc, -p, why, proof, full(r["question"]), full(r["answer"]), url(r.get("trace_id"))]
           for r in rows for c, muc, p, why, proof in tru_diem(verdicts[r["stt"]])]
 ws = wb.create_sheet("tru_diem")
-first = table(ws, head_t, body_t, [5, 6, 20, 7, 9, 42, 80, 45, 9])
+first = table(ws, head_t, body_t, [5, 6, 20, 7, 9, 42, 80, 45, 90, 16])
 links(ws, first, head_t)
 ws.freeze_panes = "C2"
 ws.auto_filter.ref = ws.dimensions
@@ -280,13 +288,13 @@ for r in rows:
     a, v = r["cham_tu_dong"], verdicts[r["stt"]]
     tm = a.get("tool_match") or {}
     body_d.append([r["stt"], v["ket_luan"], diem(v), tru_text(v), ", ".join(v.get("ma_loi", [])), r.get("group"), phien(r),
-                   r["question"], short(r["answer"], 1500), v.get("ghi_chu", ""),
+                   full(r["question"]), full(r["answer"]), v.get("ghi_chu", ""),
                    url(r.get("trace_id")), url(r.get("trace_cham")),
                    short(tm.get("mong_doi", "")) if tm else "(không chấm tool)",
                    ", ".join(t["name"] for t in r["tools"]) or "(không gọi)"] +
                   [(a.get(n) or {}).get("value") for n in AUTO] +
                   [", ".join(a.get("so_lieu_chua_ro_nguon", [])), v.get("nguyen_nhan", ""),
-                   v.get("de_xuat_sua_cham", ""), short(r.get("expected_answer") or "", 600), r.get("trace_id")])
+                   v.get("de_xuat_sua_cham", ""), full(r.get("expected_answer")), r.get("trace_id")])
 ws = wb.create_sheet("chi_tiet")
 first = table(ws, head_d, body_d, [5, 9, 6, 48, 18, 16, 14, 45, 70, 60, 9, 9, 24, 24, 8, 8, 8, 8, 16, 14, 45, 50, 34])
 links(ws, first, head_d)
@@ -326,12 +334,17 @@ md += ["", "## Theo nhóm", "", "| Nhóm | Số câu | Đạt | Trượt | Khôn
        "|---|---|---|---|---|---|---|"]
 md += [f"| {g} | {n} | {d} | {t} | {k} | {a} | {m} |" for g, n, d, t, k, a, m in group_table]
 
-HEAD = ["", "| # | Nhóm | Phiên | Câu hỏi | Ghi chú | Langfuse |", "|---|---|---|---|---|---|"]
+HEAD = ["", "| # | Nhóm | Phiên | Câu hỏi | Bot trả lời | Ghi chú | Langfuse |", "|---|---|---|---|---|---|---|"]
+
+
+def block(s) -> str:
+    """Cả đoạn trong một ô bảng Markdown, giữ xuống dòng."""
+    return full(s).strip().replace("|", "/").replace("\r", "").replace("\n", "<br>")
 
 
 def md_row(r, text) -> str:
-    return (f"| {r['stt']} | {r.get('group') or ''} | {phien(r)} | {cell(short(r['question'], 80))} "
-            f"| {cell(text)} | {md_links(r)} |")
+    return (f"| {r['stt']} | {r.get('group') or ''} | {phien(r)} | {block(r['question'])} "
+            f"| {block(r['answer'])} | {cell(text)} | {md_links(r)} |")
 
 
 def md_failed(r) -> str:
@@ -343,7 +356,8 @@ def md_failed(r) -> str:
             line += f" Cụ thể: {cell(proof)}"
             seen.add(proof)
         detail.append(line)
-    return (f"| {r['stt']} | {diem(v)}/10 | {cell(short(r['question'], 80))} | {'<br>'.join(detail)} "
+    return (f"| {r['stt']} | {diem(v)}/10 | {block(r['question'])} | {block(r['answer'])} "
+            f"| {'<br>'.join(detail)} "
             f"| {md_links(r)} |")
 
 
@@ -357,7 +371,7 @@ if failed:
         if by_code.get(c):
             md += ["", f"### {c or '(chưa ghi mã)'}: {CODE_VN.get(c, '')} ({len(by_code[c])})"]
             by_code[c].sort(key=lambda r: (diem(verdicts[r["stt"]]), r["stt"]))
-            md += ["", "| # | Điểm | Câu hỏi | Trừ điểm và lý do | Langfuse |", "|---|---|---|---|---|"]
+            md += ["", "| # | Điểm | Câu hỏi | Bot trả lời | Trừ điểm và lý do | Langfuse |", "|---|---|---|---|---|---|"]
             md += [md_failed(r) for r in by_code[c]]
 
 SECTIONS = (

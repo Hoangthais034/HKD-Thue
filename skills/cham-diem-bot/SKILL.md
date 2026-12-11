@@ -69,6 +69,7 @@ Ra `bao-cao.xlsx` (sheet `tong_hop`, `can_xem`, `tru_diem`, `chi_tiet`; ô đỏ
 - `chi_tiet`: mọi câu.
 - Mỗi câu có link `Xem câu trả lời` (trace của bot trên Langfuse: câu trả lời, tool đã gọi) và `Xem điểm tự động` (trace bot-eval ghi điểm). Link cần `du_lieu.json` thu thập có đọc Langfuse (không dùng `--no-trace`).
 - `bao-cao.md` xếp câu Trượt theo mã lỗi, nặng trước.
+- Mọi bảng liệt kê câu đều có câu hỏi và câu trả lời của bot **đầy đủ, không cắt bớt**; chỉ khối nút chọn được ghi gọn thành "[Nút chọn: …]".
 
 **4. Báo cho người dùng** bằng tiếng Việt, ngắn gọn:
 - Đường dẫn hai file báo cáo.
