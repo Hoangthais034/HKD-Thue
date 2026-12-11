@@ -15,6 +15,19 @@
 4. Người dân nói khác văn bản thì giữ đáp án đúng và giải thích, không đồng ý cho qua.
 5. Xưng hô lịch sự, câu ngắn, không dùng viết tắt chưa giải thích.
 
+## Viết tiếng Việt dễ hiểu (áp cho mọi thứ viết cho người đọc)
+
+Áp cho câu trả lời trong chat, báo cáo, ghi chú chấm, lý do trừ điểm, memo, README, đáp án mẫu. Mục tiêu: người chưa biết dự án đọc một lần là hiểu. Viết xong thì tự rà theo các điểm sau rồi mới đưa ra:
+
+1. Mỗi câu một ý, nói rõ ai làm gì. Câu quá khoảng 35 chữ hoặc nhiều dấu chấm phẩy thì tách.
+2. Dùng từ tiếng Việt quen thuộc. Mã, viết tắt, thuật ngữ (`SAI_NOI_DUNG`, `CHO_NV`, trace, keyword) phải đổi thành chữ thường dùng, hoặc giải thích ở lần đầu.
+3. Không rút gọn cụm từ thành từ khác nghĩa. Không dùng "điều này", "việc đó" khi người đọc không biết chỉ cái gì.
+4. Con số phải kèm ý nghĩa: số đó là gì, đúng ra là bao nhiêu.
+5. Suy đoán thì ghi là suy đoán, không viết như sự thật.
+6. Nói lỗi theo thứ tự: bot đã nói gì (trích nguyên văn), đúng ra phải thế nào, vì sao quan trọng.
+
+Giữ nguyên con số, trích dẫn, tên văn bản và nội dung trích từ câu trả lời của bot.
+
 ## bot-eval và Langfuse
 
 - `bot-eval` là repo của người khác: chỉ đọc, không sửa code, `.env`, runs. Không in khoá, token ra màn hình hay file.

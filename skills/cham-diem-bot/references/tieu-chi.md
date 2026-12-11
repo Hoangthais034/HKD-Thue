@@ -44,6 +44,8 @@ Lý do trừ lấy từ `ghi_chu`, nên mỗi mã phải có đoạn `MÃ: …` 
 
 ## 2. Cách viết ghi chú
 
+Ghi chú hiện nguyên văn trong báo cáo, ở dòng "Bot sai ở đâu". Viết theo mục "Viết tiếng Việt dễ hiểu" trong [quy-tac.md](../../quy-tac.md): câu đầy đủ, nêu bot nói gì và đúng ra phải thế nào, không dùng từ tắt như "kw", "tool", "chuyển luồng".
+
 Mỗi lỗi: `MÃ: mô tả ngắn, trích nguyên văn phần sai trong ngoặc kép`. Nhiều lỗi cách nhau bằng `;`. Câu Đạt ghi điểm đáng chú ý (chấm oan, CHO_NV, hành vi lạ).
 
 ```
