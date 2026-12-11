@@ -42,6 +42,17 @@ flowchart LR
     B --> Y["viet-test-case"]
 ```
 
+## Cập nhật văn bản mới
+
+Bảo "kiểm tra kho còn thiếu văn bản nào" là skill tự làm. Script `scripts/van_ban.py` có hai lệnh:
+
+| Lệnh | Việc | Có tải file không |
+|---|---|---|
+| `python scripts/van_ban.py moi --trang 60` | Quét Công báo, in văn bản liên quan hộ kinh doanh, đánh dấu cái chưa có trong kho | Không |
+| `python scripts/van_ban.py tai <link>...` | Tải bản PDF đã ký từ chinhphu.vn, đọc ra chữ | Có, hỏi người dùng trước |
+
+Nội dung chỉ được ghi vào kho sau khi đã đọc điều khoản và kiểm tra văn bản sửa đổi.
+
 ## Kho gồm
 
 | File | Nội dung |
