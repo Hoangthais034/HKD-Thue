@@ -46,6 +46,29 @@ Gõ lần lượt từng lệnh trong Claude Code:
 
 Mở phiên mới để dùng. Kho văn bản trong plugin tra ngày 10/12/2026; luật đổi thì xin bản mới.
 
+## Cài từ file zip
+
+Dùng khi bạn được gửi file zip, không cần tài khoản GitHub.
+
+1. Giải nén vào một thư mục cố định, ví dụ `C:\plugins\HKD-Thue-main`. Đừng xoá hay đổi chỗ thư mục này sau khi cài.
+2. Trong Claude Code, gõ lệnh sau, thay đường dẫn bằng thư mục vừa giải nén (thư mục có chứa `.claude-plugin`):
+
+```
+/plugin marketplace add C:\plugins\HKD-Thue-main
+```
+
+3. Gõ tiếp:
+
+```
+/plugin install hkd@hkd
+```
+
+4. Mở phiên mới để dùng.
+
+Có bản zip mới thì xoá nội dung thư mục cũ, giải nén bản mới vào đúng chỗ đó, rồi gõ `/plugin marketplace update hkd` và `/plugin update hkd@hkd`.
+
+Chỉ muốn dùng thử một lần, không cài: mở Claude Code bằng lệnh `claude --plugin-dir C:\Downloads\HKD-Thue-main.zip`. Không cần giải nén, plugin chỉ có trong phiên đó.
+
 ## Cho người quản lý
 
 Sửa skill ở thư mục gốc, không sửa bản đã cài. Sửa xong thì commit và đẩy lên GitHub; người đã cài gõ `/plugin marketplace update hkd` rồi `/plugin update hkd@hkd`.
