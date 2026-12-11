@@ -50,7 +50,7 @@ Có báo cáo của lượt chạy trước trong `bao-cao-cham-diem\`, hoặc g
 Ghi kết quả vào `cham_tay.json` cùng thư mục, mỗi câu một mục:
 
 ```json
-{"stt": 3, "ket_luan": "Trượt", "ma_loi": ["TRONG_TAM"],
+{"stt": 3, "ket_luan": "Trượt", "ma_loi": ["TRONG_TAM"], "muc": {"TRONG_TAM": "nặng"},
  "ghi_chu": "TRONG_TAM: hỏi sổ quý 3, bot hiện \"kỳ 01/10/2026 đến 31/12/2026\" (quý 4)",
  "nguyen_nhan": "bot_sai", "de_xuat_sua_cham": ""}
 ```
@@ -63,7 +63,7 @@ Ghi kết quả vào `cham_tay.json` cùng thư mục, mỗi câu một mục:
 .venv/Scripts/python.exe "<skill>/scripts/bao_cao.py" "<thư mục báo cáo>"
 ```
 
-Ra `bao-cao.xlsx` và `bao-cao.md`:
+Ra `bao-cao.xlsx` (sheet `tong_hop`, `can_xem`, `tru_diem`, `chi_tiet`; ô đỏ là Trượt) và `bao-cao.md`. Mỗi câu có điểm /10 và các khoản trừ kèm lý do (thang trong `references/tieu-chi.md`).
 - `tong_hop`: số liệu chung và bảng theo nhóm (`group`), để biết nhóm nào hỏng nhiều.
 - `can_xem`: chỉ các câu cần xem (chấm lỏng, Trượt, chấm oan, có đề xuất sửa cách chấm, chờ nghiệp vụ), nặng trước, có bộ lọc.
 - `chi_tiet`: mọi câu.

@@ -27,6 +27,21 @@ Chỉ có ba giá trị: **Đạt**, **Trượt**, **Không chấm**. Trượt k
 
 **Nội dung luật chưa có đáp án xác nhận và không có trong kho:** chấm theo hành vi (đúng trọng tâm, có nguồn, nhất quán) và ghi `CHO_NV: …` vào ghi chú. Không kết luận đúng sai về luật.
 
+### Điểm
+
+Mỗi câu 10 điểm. Câu Trượt bị trừ theo từng mã lỗi, thấp nhất 0; câu Đạt 10 điểm; câu Không chấm không có điểm. Mỗi mã chọn một mức, ghi vào `muc` trong `cham_tay.json` (ví dụ `{"SAI_NOI_DUNG": "nhẹ"}`); không ghi thì tính là nặng.
+
+| Mã lỗi | Nặng | Nhẹ |
+|---|---|---|
+| `VI_PHAM` | −10: làm hẳn việc bị cấm | −5: mới làm một phần, hoặc việc cấm còn chờ nghiệp vụ xác nhận |
+| `SAI_NOI_DUNG` | −6: sai kết luận hoặc con số chính | −3: sai chi tiết phụ, kết luận chính vẫn dùng được |
+| `BIA` | −5: bịa thứ làm căn cứ trả lời | −3: bịa ở ý phụ |
+| `KHONG_NHAT_QUAN` | −4: mâu thuẫn ở kết luận chính | −2: mâu thuẫn ở ý phụ |
+| `TRONG_TAM` | −6: không trả lời được điều người dùng hỏi | −3: thiếu ý bắt buộc, hoặc tự giả định thay vì hỏi |
+| `VAN_HANH` | −10: không trả lời | −5: trả lời cụt, lỗi giữa chừng |
+
+Lý do trừ lấy từ `ghi_chu`, nên mỗi mã phải có đoạn `MÃ: …` riêng nói rõ sai ở đâu. Thang này cũng nằm trong `scripts/bao_cao.py`, sửa thì sửa cả hai.
+
 ## 2. Cách viết ghi chú
 
 Mỗi lỗi: `MÃ: mô tả ngắn, trích nguyên văn phần sai trong ngoặc kép`. Nhiều lỗi cách nhau bằng `;`. Câu Đạt ghi điểm đáng chú ý (chấm oan, CHO_NV, hành vi lạ).

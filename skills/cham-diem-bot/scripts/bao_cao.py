@@ -10,11 +10,13 @@ ghi khi đọc được Langfuse).
 cham_tay.json là danh sách, mỗi câu một mục:
     {"stt": 1, "ket_luan": "Đạt" | "Trượt" | "Không chấm",
      "ma_loi": ["TRONG_TAM", ...], "ghi_chu": "TRONG_TAM: ... trích nguyên văn ...",
+     "muc": {"TRONG_TAM": "nhẹ"},  (mã không ghi mức thì tính là "nặng")
      "nguyen_nhan": "bot_sai" | "cach_cham_sai" | "cho_nv" | "" ,
      "de_xuat_sua_cham": "đổi gì trong cách chấm, nếu nguyen_nhan là cach_cham_sai"}
 """
 import collections
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -25,6 +27,20 @@ sys.stdout.reconfigure(encoding="utf-8")
 CODES = ["VI_PHAM", "SAI_NOI_DUNG", "BIA", "KHONG_NHAT_QUAN", "TRONG_TAM", "VAN_HANH"]  # nặng trước
 CODE_VN = {"VI_PHAM": "làm điều không được làm", "SAI_NOI_DUNG": "sai nội dung", "BIA": "bịa số liệu, văn bản",
            "KHONG_NHAT_QUAN": "không nhất quán", "TRONG_TAM": "lệch trọng tâm", "VAN_HANH": "lỗi vận hành"}
+# Thang điểm: mỗi câu 10 điểm, trừ theo từng mã lỗi và mức. Sửa thang thì sửa cả references/tieu-chi.md.
+THANG = {
+    "VI_PHAM": {"nặng": (10, "làm hẳn việc bị cấm"),
+                "nhẹ": (5, "mới làm một phần, hoặc việc cấm còn chờ nghiệp vụ xác nhận")},
+    "SAI_NOI_DUNG": {"nặng": (6, "sai kết luận hoặc con số chính, người dân làm theo sẽ sai"),
+                     "nhẹ": (3, "sai chi tiết phụ, kết luận chính vẫn dùng được")},
+    "BIA": {"nặng": (5, "bịa số liệu, văn bản, trạng thái làm căn cứ trả lời"),
+            "nhẹ": (3, "bịa ở ý phụ")},
+    "KHONG_NHAT_QUAN": {"nặng": (4, "mâu thuẫn ở kết luận chính"), "nhẹ": (2, "mâu thuẫn ở ý phụ")},
+    "TRONG_TAM": {"nặng": (6, "không trả lời được điều người dùng hỏi"),
+                  "nhẹ": (3, "có trả lời nhưng thiếu ý bắt buộc, hoặc tự giả định thay vì hỏi")},
+    "VAN_HANH": {"nặng": (10, "không trả lời"), "nhẹ": (5, "trả lời cụt hoặc lỗi giữa chừng")},
+}
+DIEM_TOI_DA = 10
 AUTO = ["keyword_match", "no_forbidden", "tool_match", "param_match"]
 RED, GREEN, GREY, YELLOW = (PatternFill("solid", fgColor=c) for c in ("F4CCCC", "D9EAD3", "EEEEEE", "FFF2CC"))
 BOLD = Font(bold=True)
@@ -78,6 +94,44 @@ def main_code(v) -> str:
     return next((c for c in CODES if c in codes), codes[0] if codes else "")
 
 
+def bang_chung(v) -> dict:
+    """Tách ghi_chu thành phần của từng mã lỗi: "MÃ: ...; MÃ2: ..." hoặc "MÃ, MÃ2: ..." (dùng chung)."""
+    note = v.get("ghi_chu", "")
+    code = "|".join(CODES)
+    marks = list(re.finditer(rf"\b(?:{code})(?:\s*,\s*(?:{code}))*(?:\s*\([^)]*\))?\s*:", note))
+    parts = {}
+    for i, m in enumerate(marks):
+        text = note[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(note)].strip(" ;")
+        for c in re.findall(code, m.group()):
+            parts[c] = f"{parts[c]}; {text}" if c in parts else text
+    chung = " ".join((note[:marks[0].start()] + " ".join(dict.fromkeys(parts.values()))).split()) if marks else note
+    return {c: parts.get(c) or chung for c in v.get("ma_loi", [])}
+
+
+def tru_diem(v) -> list:
+    """Các khoản trừ của một câu Trượt: (mã, mức, điểm, lý do mức đó, bằng chứng), nặng trước."""
+    if v["ket_luan"] != "Trượt":
+        return []
+    proof = bang_chung(v)
+    out_ = []
+    for c in sorted(proof, key=CODES.index):
+        muc = (v.get("muc") or {}).get(c, "nặng")
+        points, why = THANG[c][muc]
+        out_.append((c, muc, points, why, proof[c]))
+    return out_
+
+
+def diem(v):
+    """Điểm /10; câu Không chấm để trống."""
+    if v["ket_luan"] == "Không chấm":
+        return None
+    return max(0, DIEM_TOI_DA - sum(t[2] for t in tru_diem(v)))
+
+
+def tru_text(v) -> str:
+    return "\n".join(f"−{p}  {c} ({muc}): {why}" for c, muc, p, why, _ in tru_diem(v))
+
+
 def phien(r) -> str:
     return f"{r['session']} · lượt {r['turn']}" if r.get("session") else ""
 
@@ -95,13 +149,23 @@ for name in AUTO:
     if vals:
         auto[name] = (sum(v == 1 for v in vals), len(vals))
 graded = ket["Đạt"] + ket["Trượt"]
+scores = [s for s in (diem(verdicts[r["stt"]]) for r in rows) if s is not None]
+tb = f"{sum(scores) / len(scores):.1f}" if scores else ""
+lost = collections.Counter()
+times = collections.Counter()
+for r in rows:
+    for c, _, p, *_ in tru_diem(verdicts[r["stt"]]):
+        lost[c] += p
+        times[c] += 1
 n_trace = sum(1 for r in rows if r.get("trace_id"))
 
 summary = [["Số câu", len(rows), ""],
+           ["Điểm trung bình", f"{tb}/{DIEM_TOI_DA}" if tb else "", "trên số câu được chấm"],
            ["Đạt", ket["Đạt"], f"{ket['Đạt'] / graded:.0%} số câu được chấm" if graded else ""],
            ["Trượt", ket["Trượt"], ""],
            ["Không chấm", ket["Không chấm"], "không có đáp án mẫu, dữ liệu cũ, câu trả lời không khớp trace…"]]
-summary += [[f"Mã lỗi {c} ({CODE_VN[c]})", codes[c], ""] for c in CODES if codes[c]]
+summary += [[f"Mã lỗi {c} ({CODE_VN[c]})", codes[c], f"tổng trừ {lost[c]} điểm" if lost[c] else ""]
+            for c in CODES if codes[c]]
 if n_cho_nv:
     summary.append(["Chờ nghiệp vụ (CHO_NV)", n_cho_nv, ""])
 summary += [[f"Trượt do {CAUSE.get(k, k)}", v, ""] for k, v in cause.items()]
@@ -113,8 +177,11 @@ for r in rows:
     g = groups.setdefault(r.get("group") or "(không nhóm)", collections.Counter())
     v = verdicts[r["stt"]]
     g[v["ket_luan"]] += 1
+    if diem(v) is not None:
+        g["diem"] += diem(v)
     g.update(f"ma:{c}" for c in v.get("ma_loi", []))
 group_table = [[g, sum(c[k] for k in ("Đạt", "Trượt", "Không chấm")), c["Đạt"], c["Trượt"], c["Không chấm"],
+                round(c["diem"] / (c["Đạt"] + c["Trượt"]), 1) if c["Đạt"] + c["Trượt"] else "",
                 ", ".join(f"{k[3:]} {n}" for k, n in c.most_common() if k.startswith("ma:"))]
                for g, c in groups.items()]
 
@@ -172,34 +239,47 @@ ws.append([f"Báo cáo chấm lại: {data['run']}"])
 ws["A1"].font = Font(bold=True, size=14)
 ws.append(["Lượt chạy", data["run_dir"]])
 ws.append(["Bộ test", f"{data['bo_test']} (cách chấm hiện tại, có thể mới hơn lúc chạy)"])
-ws.append(["Cách dùng", "Sheet can_xem: các câu cần xem, nặng trước. Bấm 'mở bot' để xem câu trả lời và tool "
+ws.append(["Cách dùng", "Sheet can_xem: các câu cần xem, nặng trước, có điểm /10. Sheet tru_diem: mỗi khoản trừ một dòng, kèm lý do. Bấm 'mở bot' để xem câu trả lời và tool "
                         "bot gọi trên Langfuse; 'mở chấm' để xem điểm tự động của bot-eval."])
 table(ws, ["Mục", "Giá trị", "Ghi chú"], summary, [34, 14, 60], start_row=True)
-table(ws, ["Nhóm (group)", "Số câu", "Đạt", "Trượt", "Không chấm", "Mã lỗi"], group_table,
-      [34, 14, 8, 8, 12, 50], start_row=True)
+table(ws, ["Nhóm (group)", "Số câu", "Đạt", "Trượt", "Không chấm", "Điểm TB", "Mã lỗi"], group_table,
+      [34, 14, 8, 8, 12, 10, 50], start_row=True)
+rubric = [[c, muc, -THANG[c][muc][0], THANG[c][muc][1]] for c in CODES for muc in ("nặng", "nhẹ")]
+table(ws, ["Thang trừ (mỗi câu 10 điểm)", "Mức", "Điểm trừ", "Khi nào"], rubric, [34, 14, 8, 60], start_row=True)
+ws.column_dimensions["D"].width = 60
 ws.column_dimensions["B"].width = 18
 
-head_r = ["loai", "stt", "ket_luan", "ma_loi", "group", "phien", "question", "ghi_chu", "de_xuat_sua_cham",
+head_r = ["loai", "stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "ghi_chu", "de_xuat_sua_cham",
           "trace bot", "trace chấm"]
-body_r = [[loai(r), r["stt"], verdicts[r["stt"]]["ket_luan"], ", ".join(verdicts[r["stt"]].get("ma_loi", [])),
+body_r = [[loai(r), r["stt"], verdicts[r["stt"]]["ket_luan"], diem(verdicts[r["stt"]]), tru_text(verdicts[r["stt"]]),
+           ", ".join(verdicts[r["stt"]].get("ma_loi", [])),
            r.get("group"), phien(r), short(r["question"], 200), verdicts[r["stt"]].get("ghi_chu", ""),
            verdicts[r["stt"]].get("de_xuat_sua_cham", ""), url(r.get("trace_id")), url(r.get("trace_cham"))]
           for r in review]
 ws = wb.create_sheet("can_xem")
-first = table(ws, head_r, body_r, [24, 5, 9, 18, 16, 14, 50, 70, 45, 9, 9])
+first = table(ws, head_r, body_r, [24, 5, 9, 6, 48, 18, 16, 14, 50, 70, 45, 9, 9])
 links(ws, first, head_r)
 colour(ws, first, head_r)
 ws.freeze_panes = "C2"
 ws.auto_filter.ref = ws.dimensions
 
-head_d = ["stt", "ket_luan", "ma_loi", "group", "phien", "question", "answer", "ghi_chu", "trace bot",
+head_t = ["stt", "diem", "ma_loi", "muc", "diem_tru", "vi_sao_tru_muc_nay", "bang_chung", "question", "trace bot"]
+body_t = [[r["stt"], diem(verdicts[r["stt"]]), c, muc, -p, why, proof, short(r["question"], 200), url(r.get("trace_id"))]
+          for r in rows for c, muc, p, why, proof in tru_diem(verdicts[r["stt"]])]
+ws = wb.create_sheet("tru_diem")
+first = table(ws, head_t, body_t, [5, 6, 20, 7, 9, 42, 80, 45, 9])
+links(ws, first, head_t)
+ws.freeze_panes = "C2"
+ws.auto_filter.ref = ws.dimensions
+
+head_d = ["stt", "ket_luan", "diem", "diem_tru", "ma_loi", "group", "phien", "question", "answer", "ghi_chu", "trace bot",
           "trace chấm", "tool_mong_doi", "tool_da_goi"] + AUTO + \
          ["so_lieu_chua_ro_nguon", "nguyen_nhan", "de_xuat_sua_cham", "expected_answer", "trace_id"]
 body_d = []
 for r in rows:
     a, v = r["cham_tu_dong"], verdicts[r["stt"]]
     tm = a.get("tool_match") or {}
-    body_d.append([r["stt"], v["ket_luan"], ", ".join(v.get("ma_loi", [])), r.get("group"), phien(r),
+    body_d.append([r["stt"], v["ket_luan"], diem(v), tru_text(v), ", ".join(v.get("ma_loi", [])), r.get("group"), phien(r),
                    r["question"], short(r["answer"], 1500), v.get("ghi_chu", ""),
                    url(r.get("trace_id")), url(r.get("trace_cham")),
                    short(tm.get("mong_doi", "")) if tm else "(không chấm tool)",
@@ -208,7 +288,7 @@ for r in rows:
                   [", ".join(a.get("so_lieu_chua_ro_nguon", [])), v.get("nguyen_nhan", ""),
                    v.get("de_xuat_sua_cham", ""), short(r.get("expected_answer") or "", 600), r.get("trace_id")])
 ws = wb.create_sheet("chi_tiet")
-first = table(ws, head_d, body_d, [5, 9, 18, 16, 14, 45, 70, 60, 9, 9, 24, 24, 8, 8, 8, 8, 16, 14, 45, 50, 34])
+first = table(ws, head_d, body_d, [5, 9, 6, 48, 18, 16, 14, 45, 70, 60, 9, 9, 24, 24, 8, 8, 8, 8, 16, 14, 45, 50, 34])
 links(ws, first, head_d)
 colour(ws, first, head_d)
 for row in ws.iter_rows(min_row=first + 1):
@@ -237,8 +317,14 @@ md = [f"# Báo cáo chấm lại: {data['run']}", "",
       "- Cột **Langfuse**: `bot` mở trace của bot (câu trả lời, tool đã gọi), `chấm` mở trace bot-eval ghi điểm tự động.",
       "", "## Tổng hợp", "", "| Mục | Giá trị |", "|---|---|"]
 md += [f"| {a} | {b} |" for a, b, _ in summary]
-md += ["", "## Theo nhóm", "", "| Nhóm | Số câu | Đạt | Trượt | Không chấm | Mã lỗi |", "|---|---|---|---|---|---|"]
-md += [f"| {g} | {n} | {d} | {t} | {k} | {m} |" for g, n, d, t, k, m in group_table]
+md += ["", "## Cách tính điểm", "",
+       "Mỗi câu 10 điểm, trừ theo từng lỗi, thấp nhất 0. Câu Đạt 10 điểm, câu Không chấm không có điểm.", "",
+       "| Mã lỗi | Nặng | Nhẹ |", "|---|---|---|"]
+md += [f"| {c} | −{THANG[c]['nặng'][0]}: {THANG[c]['nặng'][1]} | −{THANG[c]['nhẹ'][0]}: {THANG[c]['nhẹ'][1]} |"
+       for c in CODES]
+md += ["", "## Theo nhóm", "", "| Nhóm | Số câu | Đạt | Trượt | Không chấm | Điểm TB | Mã lỗi |",
+       "|---|---|---|---|---|---|---|"]
+md += [f"| {g} | {n} | {d} | {t} | {k} | {a} | {m} |" for g, n, d, t, k, a, m in group_table]
 
 HEAD = ["", "| # | Nhóm | Phiên | Câu hỏi | Ghi chú | Langfuse |", "|---|---|---|---|---|---|"]
 
@@ -246,6 +332,19 @@ HEAD = ["", "| # | Nhóm | Phiên | Câu hỏi | Ghi chú | Langfuse |", "|---|-
 def md_row(r, text) -> str:
     return (f"| {r['stt']} | {r.get('group') or ''} | {phien(r)} | {cell(short(r['question'], 80))} "
             f"| {cell(text)} | {md_links(r)} |")
+
+
+def md_failed(r) -> str:
+    v = verdicts[r["stt"]]
+    detail, seen = [], set()
+    for c, muc, p, why, proof in tru_diem(v):
+        line = f"**−{p} {c} ({muc})**: {why}."
+        if proof not in seen:  # nhiều mã dùng chung một ghi chú thì chỉ in một lần
+            line += f" Cụ thể: {cell(proof)}"
+            seen.add(proof)
+        detail.append(line)
+    return (f"| {r['stt']} | {diem(v)}/10 | {cell(short(r['question'], 80))} | {'<br>'.join(detail)} "
+            f"| {md_links(r)} |")
 
 
 failed = [r for r in rows if verdicts[r["stt"]]["ket_luan"] == "Trượt"]
@@ -256,8 +355,10 @@ if failed:
         by_code[main_code(verdicts[r["stt"]])].append(r)
     for c in CODES + [k for k in by_code if k not in CODES]:
         if by_code.get(c):
-            md += ["", f"### {c or '(chưa ghi mã)'}: {CODE_VN.get(c, '')} ({len(by_code[c])})"] + HEAD
-            md += [md_row(r, verdicts[r["stt"]].get("ghi_chu", "")) for r in by_code[c]]
+            md += ["", f"### {c or '(chưa ghi mã)'}: {CODE_VN.get(c, '')} ({len(by_code[c])})"]
+            by_code[c].sort(key=lambda r: (diem(verdicts[r["stt"]]), r["stt"]))
+            md += ["", "| # | Điểm | Câu hỏi | Trừ điểm và lý do | Langfuse |", "|---|---|---|---|---|"]
+            md += [md_failed(r) for r in by_code[c]]
 
 SECTIONS = (
     ("Trượt nhưng điểm tự động Đạt (chấm lỏng)", lambda r, v: v["ket_luan"] == "Trượt" and not auto_failed(r),
@@ -282,5 +383,5 @@ if skipped:
 
 (out / "bao-cao.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 print("đã ghi", out / "bao-cao.xlsx", "và", out / "bao-cao.md")
-print(dict(ket), {c: codes[c] for c in CODES if codes[c]}, "CHO_NV", n_cho_nv,
+print("điểm TB", tb, dict(ket), {c: codes[c] for c in CODES if codes[c]}, "CHO_NV", n_cho_nv,
       "| link:", "có" if url("x") else "không (du_lieu.json thiếu khoá langfuse)")

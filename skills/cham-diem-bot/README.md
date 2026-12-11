@@ -49,8 +49,10 @@ Báo cáo nằm ở `hkd2026-docs/03-langfuse-hkd/bao-cao-cham-diem/<tên lượ
 - `bao-cao.xlsx`:
   - `tong_hop`: số liệu chung, bảng theo nhóm câu.
   - `can_xem`: chỉ các câu cần xem, nặng trước, có bộ lọc.
+  - `tru_diem`: mỗi khoản trừ một dòng: mã lỗi, mức, số điểm, vì sao, bằng chứng.
   - `chi_tiet`: mọi câu.
-- `bao-cao.md`: câu Trượt xếp theo mã lỗi.
+- `bao-cao.md`: cách tính điểm, câu Trượt xếp theo mã lỗi, điểm thấp trước.
+- Mỗi câu 10 điểm, trừ theo lỗi và mức (nặng, nhẹ). Thang nằm ở `references/tieu-chi.md`.
 - Mỗi câu có link `bot` (mở trace của bot trên Langfuse: câu trả lời, tool đã gọi) và `chấm` (trace bot-eval ghi điểm tự động).
 
 Mã lỗi, từ nặng tới nhẹ: `VI_PHAM` (làm điều không được làm), `SAI_NOI_DUNG`, `BIA` (bịa số liệu, văn bản), `KHONG_NHAT_QUAN`, `TRONG_TAM` (trả lời lệch câu hỏi), `VAN_HANH`. Câu có đáp án chưa xác minh được thì ghi `CHO_NV` (chờ nghiệp vụ). Tiêu chí chi tiết: `references/tieu-chi.md`.
